@@ -110,12 +110,12 @@
             transform="rotate(-90 {size / 2} {size / 2})"
           />
         {/each}
-        <text x={size / 2} y={size / 2 - 4} text-anchor="middle" class="donut-center-num"
-          >{total}</text
-        >
-        <text x={size / 2} y={size / 2 + 14} text-anchor="middle" class="donut-center-lbl"
-          >总计</text
-        >
+        <text x={size / 2} y={size / 2 - 4} text-anchor="middle" class="donut-center-num">
+          {total}
+        </text>
+        <text x={size / 2} y={size / 2 + 14} text-anchor="middle" class="donut-center-lbl">
+          总计
+        </text>
       </svg>
     </div>
     <ul class="legend">

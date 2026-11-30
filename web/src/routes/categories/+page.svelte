@@ -83,9 +83,9 @@
       bind:value={newName}
       onkeydown={(e) => e.key === 'Enter' && add()}
     />
-    <button class="btn primary" onclick={add} disabled={adding || !newName.trim()}
-      >{adding ? '添加中…' : '＋ 添加'}</button
-    >
+    <button class="btn primary" onclick={add} disabled={adding || !newName.trim()}>
+      {adding ? '添加中…' : '＋ 添加'}
+    </button>
   </div>
 
   {#if error}<Banner tone="error">{error}</Banner>{/if}
@@ -105,16 +105,20 @@
           <a
             class="cat-name"
             href={resolve(`/dramas?cat=${encodeURIComponent(c.name)}`)}
-            title="查看该剧种下的剧目">{c.name}</a
+            title="查看该剧种下的剧目"
           >
+            {c.name}
+          </a>
           <a
             class="cnt"
             href={resolve(`/?category=${encodeURIComponent(c.name)}`)}
-            title="查看该剧种下的演出记录">{c.recordCount ?? 0} 条</a
+            title="查看该剧种下的演出记录"
           >
-          <IconButton label="删除剧种" tone="danger" size="sm" onclick={() => askRemove(c)}
-            >✕</IconButton
-          >
+            {c.recordCount ?? 0} 条
+          </a>
+          <IconButton label="删除剧种" tone="danger" size="sm" onclick={() => askRemove(c)}>
+            ✕
+          </IconButton>
         </div>
       {/each}
     </div>

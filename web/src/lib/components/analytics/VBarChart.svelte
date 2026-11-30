@@ -114,8 +114,9 @@
         />
       {/if}
       {#if i % labelEvery === 0}
-        <text x={bx + barW / 2} y={height - 10} text-anchor="middle" class="x-label">{d.label}</text
-        >
+        <text x={bx + barW / 2} y={height - 10} text-anchor="middle" class="x-label">
+          {d.label}
+        </text>
       {/if}
     {/each}
   </svg>

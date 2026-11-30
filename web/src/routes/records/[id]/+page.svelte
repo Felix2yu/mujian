@@ -405,13 +405,14 @@
       <div class="head">
         <div class="badges">
           {#each rec.categoryNames && rec.categoryNames.length ? rec.categoryNames : rec.categoryName ? [rec.categoryName] : [] as catName (catName)}
-            <a class="pill" href={resolve(`/?category=${encodeURIComponent(catName)}`)}>{catName}</a
-            >
+            <a class="pill" href={resolve(`/?category=${encodeURIComponent(catName)}`)}>
+              {catName}
+            </a>
           {/each}
           {#if rec.channel}
-            <a class="pill" href={resolve(`/?q=${encodeURIComponent(rec.channel)}`)}
-              >{rec.channel}</a
-            >
+            <a class="pill" href={resolve(`/?q=${encodeURIComponent(rec.channel)}`)}>
+              {rec.channel}
+            </a>
           {/if}
         </div>
         <h1>{rec.name}</h1>
@@ -443,8 +444,10 @@
                 onblur={() => (hoverRating = 0)}
                 aria-label={`评 ${n} 星`}
                 aria-pressed={rec.rating >= n}
-                disabled={ratingBusy}>★</button
+                disabled={ratingBusy}
               >
+                ★
+              </button>
             {/each}
             <span class="rate-text tiny">{rec.rating ? `${rec.rating} 分` : '未评分'}</span>
             {#if ratingSaved}<span class="rate-saved tiny">✓ 已保存</span>{/if}
@@ -470,9 +473,9 @@
         </div>
         <div class="actions">
           <a class="btn primary sm" href={resolve(`/records/${rec.id}/edit`)}>编辑</a>
-          <button class="btn danger sm" onclick={remove} disabled={deleting}
-            >{deleting ? '删除中…' : '删除'}</button
-          >
+          <button class="btn danger sm" onclick={remove} disabled={deleting}>
+            {deleting ? '删除中…' : '删除'}
+          </button>
         </div>
       </div>
     </div>
@@ -522,8 +525,10 @@
           <a
             class="cluster-drama"
             href={resolve(`/dramas/${g.dramaId}`)}
-            title={`查看《${g.dramaName}》详情`}>《{g.dramaName}》</a
+            title={`查看《${g.dramaName}》详情`}
           >
+            《{g.dramaName}》
+          </a>
         {:else}
           <span class="cluster-drama">《{g.dramaName}》</span>
         {/if}
@@ -534,8 +539,10 @@
               <a
                 class="ztag"
                 href={resolve(`/?zhezi=${encodeURIComponent(z.id)}`)}
-                title={`「${z.name}」演出列表`}>{z.name}</a
+                title={`「${z.name}」演出列表`}
               >
+                {z.name}
+              </a>
             {/each}
           </div>
         {:else}
@@ -554,8 +561,10 @@
               <dd>
                 {#each rec.categoryNames as cn, i (cn)}{i > 0 ? '、' : ''}<a
                     class="flink"
-                    href={resolve(`/?category=${encodeURIComponent(cn)}`)}>{cn}</a
-                  >{/each}
+                    href={resolve(`/?category=${encodeURIComponent(cn)}`)}
+                  >
+                    {cn}
+                  </a>{/each}
               </dd>
             </div>
           {:else if rec.categoryName}
@@ -565,8 +574,9 @@
                 <a
                   class="flink"
                   href={resolve(`/?category=${encodeURIComponent(rec.categoryName)}`)}
-                  >{rec.categoryName}</a
                 >
+                  {rec.categoryName}
+                </a>
               </dd>
             </div>
           {/if}
@@ -579,8 +589,10 @@
                   .map((s) => s.trim())
                   .filter(Boolean) as t, i (i)}{i > 0 ? '、' : ''}<a
                     class="flink"
-                    href={resolve(`/?q=${encodeURIComponent(t)}`)}>{t}</a
-                  >{/each}
+                    href={resolve(`/?q=${encodeURIComponent(t)}`)}
+                  >
+                    {t}
+                  </a>{/each}
               </dd>
             </div>
           {/if}
@@ -588,9 +600,9 @@
             <div class="kv-row">
               <dt>城市</dt>
               <dd>
-                <a class="flink" href={resolve(`/?city=${encodeURIComponent(rec.city)}`)}
-                  >{rec.city}</a
-                >
+                <a class="flink" href={resolve(`/?city=${encodeURIComponent(rec.city)}`)}>
+                  {rec.city}
+                </a>
               </dd>
             </div>
           {/if}
@@ -598,9 +610,9 @@
             <div class="kv-row">
               <dt>场馆</dt>
               <dd>
-                <a class="flink" href={resolve(`/?q=${encodeURIComponent(rec.address)}`)}
-                  >{rec.address}</a
-                >
+                <a class="flink" href={resolve(`/?q=${encodeURIComponent(rec.address)}`)}>
+                  {rec.address}
+                </a>
               </dd>
             </div>
           {/if}
@@ -613,8 +625,10 @@
                   .map((s) => s.trim())
                   .filter(Boolean) as t, i (i)}{i > 0 ? '、' : ''}<a
                     class="flink"
-                    href={resolve(`/?q=${encodeURIComponent(t)}`)}>{t}</a
-                  >{/each}
+                    href={resolve(`/?q=${encodeURIComponent(t)}`)}
+                  >
+                    {t}
+                  </a>{/each}
               </dd>
             </div>
           {/if}
@@ -638,25 +652,26 @@
         <div class="fee-cards">
           <div class="fee-card">
             <span class="fee-label">票价</span>
-            <span class="fee-amount" class:is-empty={rec.price === null || rec.price === undefined}
-              >{rec.price === null || rec.price === undefined
+            <span class="fee-amount" class:is-empty={rec.price === null || rec.price === undefined}>
+              {rec.price === null || rec.price === undefined
                 ? '—'
                 : rec.price === 0
                   ? '免费'
-                  : formatCurrency(rec.price, rec.price_currency)}</span
-            >
+                  : formatCurrency(rec.price, rec.price_currency)}
+            </span>
           </div>
           <div class="fee-card">
             <span class="fee-label">实付</span>
             <span
               class="fee-amount"
               class:is-empty={rec.pay_price === null || rec.pay_price === undefined}
-              >{rec.pay_price === null || rec.pay_price === undefined
+            >
+              {rec.pay_price === null || rec.pay_price === undefined
                 ? '—'
                 : rec.pay_price === 0
                   ? '免费'
-                  : formatCurrency(rec.pay_price, rec.pay_price_currency)}</span
-            >
+                  : formatCurrency(rec.pay_price, rec.pay_price_currency)}
+            </span>
           </div>
           <div class="fee-card">
             <span class="fee-label">其他花费</span>
@@ -664,12 +679,13 @@
               class="fee-amount"
               class:is-empty={rec.other_cost === null || rec.other_cost === undefined}
               title={rec.other_cost === 0 ? '无额外开销' : undefined}
-              >{rec.other_cost === null || rec.other_cost === undefined
+            >
+              {rec.other_cost === null || rec.other_cost === undefined
                 ? '—'
                 : rec.other_cost === 0
                   ? '无'
-                  : formatCurrency(rec.other_cost, rec.other_cost_currency)}</span
-            >
+                  : formatCurrency(rec.other_cost, rec.other_cost_currency)}
+            </span>
           </div>
         </div>
         {#if billCount > 0}
@@ -685,8 +701,10 @@
                   href={bills.bills[0].url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title={billTitle(bills.bills[0])}>{formatCurrency(billsTotal, billsCurrency)}</a
+                  title={billTitle(bills.bills[0])}
                 >
+                  {formatCurrency(billsTotal, billsCurrency)}
+                </a>
                 <!-- eslint-enable svelte/no-navigation-without-resolve -->
               {:else}
                 <button
@@ -694,9 +712,10 @@
                   class="fee-total-amount hz-link"
                   onclick={() => (billsOpen = !billsOpen)}
                   aria-expanded={billsOpen}
-                  >{formatCurrency(billsTotal, billsCurrency)}
-                  <span class="hz-count">（{billCount} 笔）</span></button
                 >
+                  {formatCurrency(billsTotal, billsCurrency)}
+                  <span class="hz-count">（{billCount} 笔）</span>
+                </button>
               {/if}
               <span class="hz-pop" class:open={billsOpen}>
                 <span class="hz-pop-title">货殖账单明细</span>
@@ -706,14 +725,14 @@
                     <span class="hz-pop-desc">{b.description || b.remark || '（无描述）'}</span>
                     {#if b.account}<span class="hz-pop-acct">账户：{b.account}</span>{/if}
                     {#if b.tx_date}<span class="hz-pop-date">{b.tx_date.slice(0, 10)}</span>{/if}
-                    <span class="hz-pop-amt"
-                      >{formatCurrency(b.amount, b.currency || billsCurrency)}</span
-                    >
+                    <span class="hz-pop-amt">
+                      {formatCurrency(b.amount, b.currency || billsCurrency)}
+                    </span>
                   </a>
                 {/each}
-                {#if bills.mixed_currency}<span class="hz-pop-note"
-                    >⚠ 币种不一致，合计为直接相加</span
-                  >{/if}
+                {#if bills.mixed_currency}<span class="hz-pop-note">
+                    ⚠ 币种不一致，合计为直接相加
+                  </span>{/if}
                 <span class="hz-pop-note">点击任一条跳转货殖账单页</span>
               </span>
             </span>
@@ -723,9 +742,9 @@
               {#each bills.breakdown as g (g.role)}
                 <div class="hz-bd-row">
                   <span class="hz-bd-label">{g.label}</span>
-                  <span class="hz-bd-amt"
-                    >{formatCurrency(g.total, g.currency || billsCurrency)}</span
-                  >
+                  <span class="hz-bd-amt">
+                    {formatCurrency(g.total, g.currency || billsCurrency)}
+                  </span>
                 </div>
               {/each}
             </div>
@@ -739,9 +758,9 @@
         {:else if rec.total_cost > 0}
           <div class="fee-total">
             <span class="fee-total-label">合计</span>
-            <span class="fee-total-amount"
-              >{formatCurrency(rec.total_cost, rec.pay_price_currency || 'CNY')}</span
-            >
+            <span class="fee-total-amount">
+              {formatCurrency(rec.total_cost, rec.pay_price_currency || 'CNY')}
+            </span>
           </div>
         {/if}
         {#if billsLoading}
@@ -757,8 +776,10 @@
           <div class="fee-channel">
             <span class="fee-channel-key">渠道</span><a
               class="flink"
-              href={resolve(`/?q=${encodeURIComponent(rec.channel)}`)}>{rec.channel}</a
+              href={resolve(`/?q=${encodeURIComponent(rec.channel)}`)}
             >
+              {rec.channel}
+            </a>
           </div>
         {/if}
       </div>
@@ -808,20 +829,26 @@
                   type="button"
                   onclick={() => movePhoto(p, -1)}
                   disabled={i === 0}
-                  aria-label="前移">◀</button
+                  aria-label="前移"
                 >
+                  ◀
+                </button>
                 <button
                   type="button"
                   onclick={() => removePhoto(p)}
                   disabled={photoBusy === p.id}
-                  aria-label="删除">✕</button
+                  aria-label="删除"
                 >
+                  ✕
+                </button>
                 <button
                   type="button"
                   onclick={() => movePhoto(p, 1)}
                   disabled={i === photos.length - 1}
-                  aria-label="后移">▶</button
+                  aria-label="后移"
                 >
+                  ▶
+                </button>
               </div>
             </div>
           {/each}
@@ -845,12 +872,13 @@
               </div>
               <div class="rel-info">
                 <span class="rel-name">{x.name}</span>
-                <span class="rel-meta"
-                  >{x.dateText ? x.dateText.slice(0, 10) : ''}{x.city ? ' · ' + x.city : ''}</span
-                >
+                <span class="rel-meta">
+                  {x.dateText ? x.dateText.slice(0, 10) : ''}{x.city ? ' · ' + x.city : ''}
+                </span>
                 <span class="rel-reasons">
-                  {#each x.reasons as reason (reason)}<span class="rel-reason">{reason}</span
-                    >{/each}
+                  {#each x.reasons as reason (reason)}<span class="rel-reason">
+                      {reason}
+                    </span>{/each}
                 </span>
               </div>
             </a>

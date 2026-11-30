@@ -610,8 +610,8 @@
       {#snippet encodeCard()}
         <div class="card sec">
           <h3>封面编码</h3>
-          <label
-            >默认编码格式
+          <label>
+            默认编码格式
             <span class="hint">新上传海报会使用所选格式保存；更改后立即生效，无需重启</span>
           </label>
           <select class="input" bind:value={settings.image_format} style="max-width: 280px;">
@@ -644,11 +644,11 @@
           {#if converting && convertProgress.total > 0}
             <div class="banner info">
               <span>⏳ 转换中… {convertProgress.processed}/{convertProgress.total}</span>
-              <span class="hint" style="margin: 0;"
-                >已转换 {convertProgress.converted}，跳过 {convertProgress.skipped}，释放 {Math.round(
+              <span class="hint" style="margin: 0;">
+                已转换 {convertProgress.converted}，跳过 {convertProgress.skipped}，释放 {Math.round(
                   convertProgress.freed_bytes / 1024
-                )} KB</span
-              >
+                )} KB
+              </span>
             </div>
           {/if}
 
@@ -697,10 +697,10 @@
                 {icsCopied ? '已复制' : '复制'}
               </button>
             </div>
-            <span class="hint"
-              >订阅链接（自动附带 ?token=，日历客户端无法自定义请求头，故直接拼在 URL
-              上）。地址含令牌，请勿公开分享。两种方式详细对比见仓库 docs/calendar.md。</span
-            >
+            <span class="hint">
+              订阅链接（自动附带 ?token=，日历客户端无法自定义请求头，故直接拼在 URL
+              上）。地址含令牌，请勿公开分享。两种方式详细对比见仓库 docs/calendar.md。
+            </span>
           </div>
         </div>
       {/snippet}
@@ -711,8 +711,9 @@
           <p class="hint" style="margin-bottom: 12px;">
             以账户方式把演出同步进 iOS / macOS 原生日历（推荐方式）。一个 CalDAV
             账户会同步两类内容：<b>日历事件</b>——演出作为本地一等事件，LOCATION
-            显示可点地图卡片，随记录自动增量更新；<b>提醒事项任务清单「幕间·提醒」</b
-            >——每场演出是一条到期提醒，在提醒事项 App 勾选完成即标记「已观看 /
+            显示可点地图卡片，随记录自动增量更新；<b>
+              提醒事项任务清单「幕间·提醒」
+            </b>——每场演出是一条到期提醒，在提醒事项 App 勾选完成即标记「已观看 /
             已到场」并同步回幕间。所有内容只读，日历侧的增删改会被服务端拒绝。
           </p>
           <div class="cal-actions">
@@ -739,11 +740,11 @@
                 {caldavCopied ? '已复制' : '复制'}
               </button>
             </div>
-            <span class="hint"
-              >账户地址：iOS「设置 → 日历 → 账户 → 其他 → 添加 CalDAV 账户」/ macOS「系统设置 →
+            <span class="hint">
+              账户地址：iOS「设置 → 日历 → 账户 → 其他 → 添加 CalDAV 账户」/ macOS「系统设置 →
               互联网账户」，服务器只填域名，用户名随意，密码填上面的访问令牌。<br />
-              需 HTTPS；与 ICS 订阅并存会导致事件重复，配好后请退订旧订阅。</span
-            >
+              需 HTTPS；与 ICS 订阅并存会导致事件重复，配好后请退订旧订阅。
+            </span>
           </div>
 
           <h4 style="margin: 18px 0 8px; font-size: 15px;">演出提醒（提醒事项）</h4>
@@ -785,10 +786,10 @@
                 bind:value={settings.reminder_before_hours}
                 style="max-width: 110px;"
               />
-              <span class="hint"
-                >演出开始前这么多个小时提醒。例：下午 2 点的演出设 2 小时，则中午 12
-                点提醒，而非凌晨。</span
-              >
+              <span class="hint">
+                演出开始前这么多个小时提醒。例：下午 2 点的演出设 2 小时，则中午 12
+                点提醒，而非凌晨。
+              </span>
             </label>
           {:else}
             <label class="field" style="margin-top: 12px;">
@@ -806,10 +807,10 @@
                 }}
                 style="max-width: 130px;"
               />
-              <span class="hint"
-                >无论演出几点开始，统一在这一天这个时刻弹出提醒（按服务端时区）。例：设为
-                10:00，则每天上午 10 点提醒当天全部演出。</span
-              >
+              <span class="hint">
+                无论演出几点开始，统一在这一天这个时刻弹出提醒（按服务端时区）。例：设为
+                10:00，则每天上午 10 点提醒当天全部演出。
+              </span>
             </label>
           {/if}
         </div>
@@ -839,11 +840,10 @@
           </label>
           <div class="sub-sec">
             <span class="sub-title">费用补全参与字段</span>
-            <span class="hint"
-              >仅勾选的字段会进入「数据 →
-              费用补全」待确认清单。默认仅「票价」——实付/其他花费全库多为
-              0，纳入会产生大量无效待办。需要补全时再勾选。</span
-            >
+            <span class="hint">
+              仅勾选的字段会进入「数据 → 费用补全」待确认清单。默认仅「票价」——实付/其他花费全库多为
+              0，纳入会产生大量无效待办。需要补全时再勾选。
+            </span>
             <label class="switch-row">
               <span>票价</span>
               <input
@@ -925,9 +925,9 @@
           <h3>访问安全</h3>
           <label>
             访问令牌（可选）
-            {#if authRequired}<span class="hint" style="color: var(--warn, #b45309);"
-                >· 服务端已启用鉴权</span
-              >{/if}
+            {#if authRequired}<span class="hint" style="color: var(--warn, #b45309);">
+                · 服务端已启用鉴权
+              </span>{/if}
           </label>
           <input
             class="input"
@@ -1032,9 +1032,9 @@
                 autocomplete="off"
                 spellcheck="false"
               />
-              <span class="hint"
-                >兼容 AWS S3 / Cloudflare R2 / MinIO / OSS 等 S3 协议端点；AWS 官方 S3 可留空</span
-              >
+              <span class="hint">
+                兼容 AWS S3 / Cloudflare R2 / MinIO / OSS 等 S3 协议端点；AWS 官方 S3 可留空
+              </span>
             </label>
             <label class="field">
               <span>Bucket</span>
@@ -1067,9 +1067,9 @@
                 autocomplete="off"
                 spellcheck="false"
               />
-              <span class="hint"
-                >已配置的 Access Key 会以掩码显示；保持不变即可保留原值，填入新值可覆盖</span
-              >
+              <span class="hint">
+                已配置的 Access Key 会以掩码显示；保持不变即可保留原值，填入新值可覆盖
+              </span>
             </label>
             <label class="field">
               <span>Secret Access Key</span>
@@ -1080,9 +1080,9 @@
                 placeholder={loadedS3Secret || '未设置'}
                 autocomplete="new-password"
               />
-              <span class="hint"
-                >已配置的密钥会以掩码显示；保持不变即可保留原密钥，清空后保存可移除</span
-              >
+              <span class="hint">
+                已配置的密钥会以掩码显示；保持不变即可保留原密钥，清空后保存可移除
+              </span>
             </label>
             <label class="field">
               <span>公网访问地址（Public URL）</span>
@@ -1093,10 +1093,10 @@
                 placeholder="https://cdn.example.com/mujian"
                 spellcheck="false"
               />
-              <span class="hint"
-                >前端从该地址直接加载封面，要求桶可公开读取或挂了 CDN。<br />留空则回退到 /uploads/
-                路径（仅当反向代理把该路径映射到桶时可用）</span
-              >
+              <span class="hint">
+                前端从该地址直接加载封面，要求桶可公开读取或挂了 CDN。<br />留空则回退到 /uploads/
+                路径（仅当反向代理把该路径映射到桶时可用）
+              </span>
             </label>
           </div>
 
@@ -1129,10 +1129,10 @@
                   测试 S3 连接
                 {/if}
               </button>
-              <span class="hint"
-                >「测试连接」会用当前配置（含已保存的掩码密钥）做一次真实读写探测，验证连通性、凭据与
-                path-style 寻址是否正确，不影响已存数据</span
-              >
+              <span class="hint">
+                「测试连接」会用当前配置（含已保存的掩码密钥）做一次真实读写探测，验证连通性、凭据与
+                path-style 寻址是否正确，不影响已存数据
+              </span>
             </div>
 
             {#if testingS3}
@@ -1188,9 +1188,9 @@
                 spellcheck="false"
                 autocomplete="off"
               />
-              <span class="hint"
-                >OpenAI 兼容服务的 chat/completions 基址，如 https://api.openai.com/v1</span
-              >
+              <span class="hint">
+                OpenAI 兼容服务的 chat/completions 基址，如 https://api.openai.com/v1
+              </span>
             </label>
             <label class="field">
               <span>模型（Model）</span>
@@ -1212,9 +1212,9 @@
                 placeholder={loadedAIApiKey || '未设置'}
                 autocomplete="new-password"
               />
-              <span class="hint"
-                >已配置的密钥会以掩码显示；保持不变即可保留原值，清空后保存可移除</span
-              >
+              <span class="hint">
+                已配置的密钥会以掩码显示；保持不变即可保留原值，清空后保存可移除
+              </span>
             </label>
           </div>
         </div>
@@ -1229,8 +1229,9 @@
               target="_blank"
               rel="noopener noreferrer"
               style="color: var(--accent); text-decoration: underline; text-underline-offset: 2px;"
-              >项目主页 ↗</a
-            ><br />
+            >
+              项目主页 ↗
+            </a><br />
             配置后，演出记录可绑定货殖账单 ID：详情页会展示这些账单的合计金额（悬停看描述 / 账户等明细，点击跳转账单页），并在货殖有数据时优先采用接口金额而非内建费用。<br
             />
             历史演出不做回溯关联，只在新建 / 编辑时手动绑定。
@@ -1250,10 +1251,10 @@
                 spellcheck="false"
                 autocomplete="off"
               />
-              <span class="hint"
-                >站点根地址；接口按「域名 + /api/public/bills/账单ID」拼接，只填主机名时自动补
-                https://</span
-              >
+              <span class="hint">
+                站点根地址；接口按「域名 + /api/public/bills/账单ID」拼接，只填主机名时自动补
+                https://
+              </span>
             </label>
             <label class="field">
               <span>API Key</span>
@@ -1264,9 +1265,9 @@
                 placeholder={loadedHuozhiApiKey || '未设置'}
                 autocomplete="new-password"
               />
-              <span class="hint"
-                >以 X-API-Key 请求头发送，仅存服务端；保持不变即保留原值，清空后保存可移除</span
-              >
+              <span class="hint">
+                以 X-API-Key 请求头发送，仅存服务端；保持不变即保留原值，清空后保存可移除
+              </span>
             </label>
             <label class="field">
               <span>账单页面路径</span>
@@ -1290,9 +1291,9 @@
                 spellcheck="false"
                 autocomplete="off"
               />
-              <span class="hint"
-                >货殖账单的分类（category）匹配这些关键词（逗号分隔）则归为「门票实付」，其余（交通/酒店等）归为「其他开销」</span
-              >
+              <span class="hint">
+                货殖账单的分类（category）匹配这些关键词（逗号分隔）则归为「门票实付」，其余（交通/酒店等）归为「其他开销」
+              </span>
             </label>
           </div>
           <div class="huozhi-test">
@@ -1308,9 +1309,9 @@
             <button class="btn sm" onclick={testHuozhi} disabled={testingHuozhi}>
               {testingHuozhi ? '测试中…' : '测试连接'}
             </button>
-            <span class="hint"
-              >填写账单 ID 会真实拉取一次账单以验证接口返回；留空则只探测连通性</span
-            >
+            <span class="hint">
+              填写账单 ID 会真实拉取一次账单以验证接口返回；留空则只探测连通性
+            </span>
           </div>
           {#if huozhiTestOk}
             <Banner tone="success">{huozhiTestMsg}</Banner>
@@ -1366,9 +1367,9 @@
       除标注「本地偏好，立即生效」的项外，所有改动需点击「保存设置」才会写入服务端。
     </p>
     <div class="save-row">
-      <button class="btn primary" onclick={save} disabled={saving}
-        >{saving ? '保存中…' : '保存设置'}</button
-      >
+      <button class="btn primary" onclick={save} disabled={saving}>
+        {saving ? '保存中…' : '保存设置'}
+      </button>
       {#if saved}<span class="save-ok">已保存 ✓</span>{/if}
       {#if error}<span class="save-err">{error}</span>{/if}
     </div>

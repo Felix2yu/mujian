@@ -241,9 +241,10 @@
       class:err={saveState === 'error'}
       role="status"
       aria-live="polite"
-      >{#if loading}读取配置…{:else if saveState === 'saving'}保存中…{:else if saveState === 'saved'}已保存
-        ✓{:else if saveState === 'error'}⚠ {saveError}{:else}改动即存{/if}</span
     >
+      {#if loading}读取配置…{:else if saveState === 'saving'}保存中…{:else if saveState === 'saved'}已保存
+        ✓{:else if saveState === 'error'}⚠ {saveError}{:else}改动即存{/if}
+    </span>
   </div>
 
   {#if loadError}<Banner tone="error">{loadError}</Banner>{/if}
@@ -277,10 +278,10 @@
           <option value={it.v}>{it.label}</option>
         {/each}
       </select>
-      <span class="hint"
-        >按间隔自动把所选格式的备份写入服务端 backups/ 目录；单日最多写 24
-        份（兜底闸），超出即跳过，次日自动恢复</span
-      >
+      <span class="hint">
+        按间隔自动把所选格式的备份写入服务端 backups/ 目录；单日最多写 24
+        份（兜底闸），超出即跳过，次日自动恢复
+      </span>
     </label>
     <label class="field">
       <span>保留份数</span>
@@ -332,9 +333,9 @@
 
   {#if backups.length}
     <div class="backup-toolbar">
-      <span class="hint" style="margin: 0;"
-        >共 {backups.length} 份{#if backups.length > LIST_LIMIT}，显示最近 {LIST_LIMIT} 份{/if}</span
-      >
+      <span class="hint" style="margin: 0;">
+        共 {backups.length} 份{#if backups.length > LIST_LIMIT}，显示最近 {LIST_LIMIT} 份{/if}
+      </span>
       <span class="backup-ops">
         <button
           type="button"
@@ -344,9 +345,9 @@
         >
           {cleaning ? '清理中…' : `只保留最新 ${keep} 份`}
         </button>
-        <button type="button" class="btn sm danger" disabled={cleaning} onclick={removeAll}
-          >清空全部</button
-        >
+        <button type="button" class="btn sm danger" disabled={cleaning} onclick={removeAll}>
+          清空全部
+        </button>
       </span>
     </div>
     <div class="backup-list">
@@ -372,8 +373,10 @@
                 type="button"
                 class="btn sm"
                 disabled
-                title=".db 快照需停机后替换数据库文件恢复">恢复</button
+                title=".db 快照需停机后替换数据库文件恢复"
               >
+                恢复
+              </button>
             {/if}
             <button type="button" class="btn sm danger" onclick={() => remove(b.file)}>删除</button>
           </span>

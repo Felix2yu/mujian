@@ -688,9 +688,9 @@
         oncompositionstart={onSearchCompositionStart}
         oncompositionend={onSearchCompositionEnd}
       />
-      {#if filters.q}<IconButton label="清除搜索" size="sm" onclick={() => clearChip('q')}
-          >✕</IconButton
-        >{/if}
+      {#if filters.q}<IconButton label="清除搜索" size="sm" onclick={() => clearChip('q')}>
+          ✕
+        </IconButton>{/if}
     </div>
     <div class="action-row">
       <button
@@ -747,12 +747,12 @@
         </button>
       {/if}
       <div class="batch-actions">
-        <button class="btn primary sm" onclick={openBatchEdit} disabled={selectedIds.size === 0}
-          >批量编辑</button
-        >
-        <button class="btn danger sm" onclick={batchDelete} disabled={selectedIds.size === 0}
-          >批量删除</button
-        >
+        <button class="btn primary sm" onclick={openBatchEdit} disabled={selectedIds.size === 0}>
+          批量编辑
+        </button>
+        <button class="btn danger sm" onclick={batchDelete} disabled={selectedIds.size === 0}>
+          批量删除
+        </button>
       </div>
     </div>
   {/if}
@@ -778,9 +778,9 @@
         {#each savedViews as v (v.name)}
           <span class="view-chip" title="点击应用视图">
             <button class="view-apply" onclick={() => applyView(v)}>{v.name}</button>
-            <IconButton label={`删除视图 ${v.name}`} size="sm" onclick={() => removeView(v)}
-              >×</IconButton
-            >
+            <IconButton label={`删除视图 ${v.name}`} size="sm" onclick={() => removeView(v)}>
+              ×
+            </IconButton>
           </span>
         {/each}
       </span>
@@ -912,8 +912,9 @@
           aria-expanded={showMissing}
         >
           <span>缺失字段（数据治理）</span>
-          {#if filters.missing.length}<span class="missing-count">{filters.missing.length}</span
-            >{/if}
+          {#if filters.missing.length}<span class="missing-count">
+              {filters.missing.length}
+            </span>{/if}
           <svg
             class="chev"
             class:open={showMissing}
@@ -925,8 +926,10 @@
             stroke-width="2.2"
             stroke-linecap="round"
             stroke-linejoin="round"
-            aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg
+            aria-hidden="true"
           >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </button>
         {#if showMissing}
           <div class="missing-mode-row">
@@ -977,8 +980,9 @@
             <span class="filter-label">折子</span>
             <select class="input" bind:value={filters.zhezi} onchange={load}>
               <option value="">全部折子</option>
-              {#each zheziList as z (z.id)}<option value={z.id}>{z.dramaName} · {z.name}</option
-                >{/each}
+              {#each zheziList as z (z.id)}<option value={z.id}>
+                  {z.dramaName} · {z.name}
+                </option>{/each}
             </select>
           </label>
           <label class="filter-field">
@@ -1116,15 +1120,18 @@
               if (e.key === 'Enter') saveCurrentView();
             }}
           />
-          <button class="btn" onclick={saveCurrentView} disabled={!viewName.trim()}>存为视图</button
-          >
+          <button class="btn" onclick={saveCurrentView} disabled={!viewName.trim()}>
+            存为视图
+          </button>
           <button
             class="btn ghost"
             onclick={() => {
               savingView = false;
               viewName = '';
-            }}>取消</button
+            }}
           >
+            取消
+          </button>
         {:else}
           <button class="btn ghost" onclick={() => (savingView = true)}>💾 保存当前筛选</button>
         {/if}

@@ -532,8 +532,10 @@
                 <button
                   class="btn sm"
                   disabled={costBusy || targets.length === 0}
-                  onclick={() => costSetAmount(f.key)}>填入</button
+                  onclick={() => costSetAmount(f.key)}
                 >
+                  填入
+                </button>
               </span>
               {#if (costReviewedCounts[f.key] ?? 0) > 0}
                 <button
@@ -565,8 +567,9 @@
                       class:open={costPreview?.id === row.rec.id}
                       title={`${row.rec.name || '无名称'}（点击预览封面 / 演员 / 备注）`}
                       onclick={(e) => costTogglePreview(row.rec, e)}
-                      >{row.rec.name || '（无名称）'}</button
                     >
+                      {row.rec.name || '（无名称）'}
+                    </button>
                     {#if row.rec.address}
                       <span class="cost-row-venue" title={row.rec.address}>{row.rec.address}</span>
                     {/if}
@@ -576,8 +579,9 @@
                       title={row.kind === 'empty'
                         ? '未填写（列为空）'
                         : '值为 0：需确认是真实免费还是历史脏数据'}
-                      >{row.kind === 'empty' ? '未填写' : '0 元'}</span
                     >
+                      {row.kind === 'empty' ? '未填写' : '0 元'}
+                    </span>
                     <span class="cost-row-ops">
                       <input
                         class="input cost-mini-input"
@@ -591,18 +595,24 @@
                       <button
                         class="btn sm"
                         disabled={costBusy}
-                        onclick={() => costSetRowAmount({ ...row, field: f.key })}>填入</button
+                        onclick={() => costSetRowAmount({ ...row, field: f.key })}
                       >
+                        填入
+                      </button>
                       <button
                         class="btn sm"
                         disabled={costBusy}
-                        onclick={() => costRowZero({ ...row, field: f.key })}>{f.zeroLabel}</button
+                        onclick={() => costRowZero({ ...row, field: f.key })}
                       >
+                        {f.zeroLabel}
+                      </button>
                       <button
                         class="btn sm ghost"
                         disabled={costBusy}
-                        onclick={() => costRowSkip({ ...row, field: f.key })}>跳过</button
+                        onclick={() => costRowSkip({ ...row, field: f.key })}
                       >
+                        跳过
+                      </button>
                     </span>
                   </div>
                 {/each}
@@ -689,15 +699,15 @@
           {#if rec.seat || rec.friends || rec.rating > 0}
             <div class="cost-preview-line">
               <span class="k">其他</span>
-              <span class="v"
-                >{[
+              <span class="v">
+                {[
                   rec.seat && `座位 ${rec.seat}`,
                   rec.friends && `同行 ${rec.friends}`,
                   rec.rating > 0 && `评分 ${rec.rating}`
                 ]
                   .filter(Boolean)
-                  .join(' · ')}</span
-              >
+                  .join(' · ')}
+              </span>
             </div>
           {/if}
           {#if !hasInfo && !rec.remark}

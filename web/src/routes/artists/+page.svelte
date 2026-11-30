@@ -88,9 +88,9 @@
       bind:value={form.name}
       onkeydown={(e) => e.key === 'Enter' && add()}
     />
-    <button class="btn primary" onclick={add} disabled={adding || !form.name.trim()}
-      >{adding ? '创建中…' : '＋ 添加'}</button
-    >
+    <button class="btn primary" onclick={add} disabled={adding || !form.name.trim()}>
+      {adding ? '创建中…' : '＋ 添加'}
+    </button>
   </div>
 
   {#if error}<Banner tone="error">{error}</Banner>{/if}
@@ -118,9 +118,9 @@
               <div class="cnt">{a.recordCount ?? 0} 场演出</div>
             </div>
           </a>
-          <IconButton label="删除演员" tone="danger" size="sm" onclick={() => remove(a.id, a.name)}
-            >✕</IconButton
-          >
+          <IconButton label="删除演员" tone="danger" size="sm" onclick={() => remove(a.id, a.name)}>
+            ✕
+          </IconButton>
         </div>
       {/each}
     </div>

@@ -441,10 +441,10 @@
                   checked={fields.drama_ids.value.includes(d.id)}
                   onchange={() => toggleDrama(d.id)}
                 />
-                <span
-                  >{d.name}{#if d.categoryNames?.length}
-                    <em class="cat">{d.categoryNames.join('/')}</em>{/if}</span
-                >
+                <span>
+                  {d.name}{#if d.categoryNames?.length}
+                    <em class="cat">{d.categoryNames.join('/')}</em>{/if}
+                </span>
               </label>
             {/each}
           </div>
@@ -530,8 +530,9 @@
         {#if fields.play.value.length}
           <div class="chip-grid">
             {#each fields.play.value as p (p)}
-              <span class="chip selected">{p} <button onclick={() => togglePlay(p)}>✕</button></span
-              >
+              <span class="chip selected">
+                {p} <button onclick={() => togglePlay(p)}>✕</button>
+              </span>
             {/each}
           </div>
         {/if}
@@ -572,9 +573,9 @@
         {#if fields.artist_names.value.length}
           <div class="chip-grid">
             {#each fields.artist_names.value as a, i (i)}
-              <span class="chip selected"
-                >{a} <button onclick={() => toggleArtist(a)}>✕</button></span
-              >
+              <span class="chip selected">
+                {a} <button onclick={() => toggleArtist(a)}>✕</button>
+              </span>
             {/each}
           </div>
         {/if}

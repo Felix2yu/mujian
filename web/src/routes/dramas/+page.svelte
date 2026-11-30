@@ -188,9 +188,9 @@
       />
     </div>
     <input class="input grow" placeholder="备注（可选）" bind:value={form.remark} />
-    <button class="btn primary" onclick={add} disabled={adding || !form.name.trim()}
-      >{adding ? '创建中…' : '＋ 创建剧目'}</button
-    >
+    <button class="btn primary" onclick={add} disabled={adding || !form.name.trim()}>
+      {adding ? '创建中…' : '＋ 创建剧目'}
+    </button>
   </div>
 
   {#if error}<Banner tone="error">{error}</Banner>{/if}
@@ -251,8 +251,9 @@
               <div class="d-meta">
                 {#if d.categoryNames?.length}
                   <div class="d-cats">
-                    {#each d.categoryNames.slice(0, 3) as cn, i (i)}<span class="d-cat">{cn}</span
-                      >{/each}
+                    {#each d.categoryNames.slice(0, 3) as cn, i (i)}<span class="d-cat">
+                        {cn}
+                      </span>{/each}
                     {#if d.categoryNames.length > 3}
                       <span class="d-cat more" title={d.categoryNames.join(' / ')}>等</span>
                     {/if}
@@ -269,8 +270,10 @@
               label="删除剧目"
               tone="danger"
               size="sm"
-              onclick={() => remove(d.id, d.name)}>✕</IconButton
+              onclick={() => remove(d.id, d.name)}
             >
+              ✕
+            </IconButton>
           </div>
         {/each}
       </div>

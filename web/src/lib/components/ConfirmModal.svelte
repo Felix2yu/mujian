@@ -31,14 +31,16 @@
         </div>
       {/if}
       <div class="cm-actions">
-        <button class="btn" type="button" onclick={() => resolveConfirm(false)}
-          >{$confirmState.cancelLabel}</button
-        >
+        <button class="btn" type="button" onclick={() => resolveConfirm(false)}>
+          {$confirmState.cancelLabel}
+        </button>
         <button
           class="btn {$confirmState.danger ? 'danger' : 'primary'}"
           type="button"
-          onclick={() => resolveConfirm(true)}>{$confirmState.confirmLabel}</button
+          onclick={() => resolveConfirm(true)}
         >
+          {$confirmState.confirmLabel}
+        </button>
       </div>
     </div>
   </div>

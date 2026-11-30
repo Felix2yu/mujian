@@ -118,8 +118,9 @@
     {#if report.available_years.length > 1}
       <div class="years">
         {#each report.available_years as y (y)}
-          <a class="year-chip" class:cur={y === report.year} href={resolve('/analytics/{y}')}>{y}</a
-          >
+          <a class="year-chip" class:cur={y === report.year} href={resolve('/analytics/{y}')}>
+            {y}
+          </a>
         {/each}
       </div>
     {/if}

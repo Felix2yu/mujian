@@ -549,37 +549,38 @@
         <div class="ms-item">
           <span class="ms-label">场次</span>
           <span class="ms-value">{monthStats.count}<span class="ms-unit">场</span></span>
-          <span class="ms-sub" title={monthStats.statusText}
-            >{monthStats.statusText || '暂无演出'}</span
-          >
+          <span class="ms-sub" title={monthStats.statusText}>
+            {monthStats.statusText || '暂无演出'}
+          </span>
         </div>
         <div class="ms-item ms-cost" title={monthStats.costTitle}>
-          <span class="ms-label"
-            >开销{#if monthStats.huozhiUsed || monthStats.huozhiIncomplete}<span
+          <span class="ms-label">
+            开销{#if monthStats.huozhiUsed || monthStats.huozhiIncomplete}<span
                 class="ms-src"
                 class:partial={monthStats.huozhiIncomplete}
-                >{monthStats.huozhiIncomplete ? '货殖未全' : '含货殖'}</span
-              >{/if}</span
-          >
+              >
+                {monthStats.huozhiIncomplete ? '货殖未全' : '含货殖'}
+              </span>{/if}
+          </span>
           <span class="ms-value">{monthStats.costText}</span>
           <span class="ms-sub">{monthStats.costSub}</span>
         </div>
         <div class="ms-item">
           <span class="ms-label">城市</span>
-          <span class="ms-value"
-            >{monthStats.cityCount || '—'}{#if monthStats.cityCount}<span class="ms-unit">城</span
-              >{/if}</span
-          >
-          <span class="ms-sub"
-            >{monthStats.venueCount ? `${monthStats.venueCount} 座场馆` : '暂无场地'}</span
-          >
+          <span class="ms-value">
+            {monthStats.cityCount || '—'}{#if monthStats.cityCount}<span class="ms-unit">
+                城
+              </span>{/if}
+          </span>
+          <span class="ms-sub">
+            {monthStats.venueCount ? `${monthStats.venueCount} 座场馆` : '暂无场地'}
+          </span>
         </div>
         <div class="ms-item">
           <span class="ms-label">平均评分</span>
-          <span class="ms-value"
-            >{#if monthStats.rated}<span class="ms-star">★</span
-              >{monthStats.avgRating}{:else}—{/if}</span
-          >
+          <span class="ms-value">
+            {#if monthStats.rated}<span class="ms-star">★</span>{monthStats.avgRating}{:else}—{/if}
+          </span>
           <span class="ms-sub">{monthStats.rated ? `${monthStats.rated} 场已评` : '暂无评分'}</span>
         </div>
       </div>
@@ -701,9 +702,9 @@
                     <!-- 节假日 休/班 角标：独立放在格子右上角，实底白字，
                          海报与暗色背景上都清晰，也不与左上日期徽章挤在一起 -->
                     {#if hd}
-                      <span class="h-badge" class:h-off={hd.off} class:h-work={!hd.off}
-                        >{hd.off ? '休' : '班'}</span
-                      >
+                      <span class="h-badge" class:h-off={hd.off} class:h-work={!hd.off}>
+                        {hd.off ? '休' : '班'}
+                      </span>
                     {/if}
                     <!-- 节日名：仅无海报的格子有空间展示，避免与演出海报抢位 -->
                     {#if hd?.name && !evs.length}
@@ -725,9 +726,9 @@
   <p class="hint">
     点击日期查看当天演出 · 点击空白日期可新增 · PageUp / PageDown 随时翻月 ·
     点开日期关闭后可用方向键移动<br />
-    <span class="hint-holiday"
-      ><i class="hb-off">休</i> 法定节假日 · <i class="hb-work">班</i> 调休补班日</span
-    >
+    <span class="hint-holiday">
+      <i class="hb-off">休</i> 法定节假日 · <i class="hb-work">班</i> 调休补班日
+    </span>
   </p>
 </div>
 
@@ -777,13 +778,13 @@
               {/if}
               <div class="di-body">
                 <div class="di-top">
-                  <span class="di-name"
-                    >{formatEventTitle(e.name, e.categoryName, e.categoryNames)}</span
-                  >
+                  <span class="di-name">
+                    {formatEventTitle(e.name, e.categoryName, e.categoryNames)}
+                  </span>
                   {#if statusLabel(e.active_status)}
-                    <span class="di-status {statusClass(e.active_status)}"
-                      >{statusLabel(e.active_status)}</span
-                    >
+                    <span class="di-status {statusClass(e.active_status)}">
+                      {statusLabel(e.active_status)}
+                    </span>
                   {/if}
                 </div>
                 <div class="di-meta">
@@ -822,9 +823,9 @@
 
     {#snippet footer()}
       <button class="btn ghost sm" onclick={closeDayModal} type="button">关闭</button>
-      <button class="btn primary sm" onclick={() => openNew(modalDay)} type="button"
-        >+ 新增演出</button
-      >
+      <button class="btn primary sm" onclick={() => openNew(modalDay)} type="button">
+        + 新增演出
+      </button>
     {/snippet}
   </Modal>
 {/if}
@@ -885,8 +886,9 @@
           onclick={() => selectMonth(i + 1)}
           aria-label={`${pickerYear} 年 ${i + 1} 月`}
           aria-current={pickerYear === year && i + 1 === month ? 'true' : undefined}
-          >{i + 1} 月</button
         >
+          {i + 1} 月
+        </button>
       {/each}
     </div>
   </Modal>
