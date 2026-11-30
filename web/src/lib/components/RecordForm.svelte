@@ -1451,9 +1451,9 @@
             <div class="ai-head">
               <h3>AI 填写</h3>
               {#if !aiOpen}
-                <button type="button" class="btn sm" onclick={() => (aiOpen = true)}
-                  >粘贴信息并解析</button
-                >
+                <button type="button" class="btn sm" onclick={() => (aiOpen = true)}>
+                  粘贴信息并解析
+                </button>
               {/if}
             </div>
             {#if aiOpen}
@@ -1472,9 +1472,9 @@
                 <button type="button" class="btn" disabled={aiBusy} onclick={applyAi}>
                   {aiBusy ? '解析中…' : '用 AI 解析并填充'}
                 </button>
-                <button type="button" class="btn ghost" disabled={aiBusy} onclick={closeAi}
-                  >收起</button
-                >
+                <button type="button" class="btn ghost" disabled={aiBusy} onclick={closeAi}>
+                  收起
+                </button>
               </div>
               {#if aiErr}<Banner tone="error">{aiErr}</Banner>{/if}
               {#if aiDone}<Banner tone="success">{aiDone}</Banner>{/if}
@@ -1585,11 +1585,11 @@
             <input class="input" spellcheck="false" bind:value={form.name} placeholder="演出名称" />
           </div>
           <div>
-            <label
-              >剧种（可多个）<span class="hint"
-                >红＝已有剧种档案，灰＝尚未建档（保存只记录文字，需到「剧种」页新建）</span
-              ></label
-            >
+            <label>
+              剧种（可多个）<span class="hint">
+                红＝已有剧种档案，灰＝尚未建档（保存只记录文字，需到「剧种」页新建）
+              </span>
+            </label>
             <CategoryTags
               bind:values={form.categoryNames}
               {categories}
@@ -1629,7 +1629,8 @@
                 title={showCoord ? '收起坐标' : '定位坐标（点击展开经纬度）'}
                 aria-label="定位坐标"
                 aria-expanded={showCoord}
-                ><svg
+              >
+                <svg
                   class="loc-ico"
                   viewBox="0 0 24 24"
                   width="18"
@@ -1643,17 +1644,17 @@
                 >
                   <path d="M12 21c4.5-4.6 7-8.1 7-12a7 7 0 1 0-14 0c0 3.9 2.5 7.4 7 12z" />
                   <circle cx="12" cy="9" r="2.4" fill="currentColor" stroke="none" />
-                </svg></button
-              >
+                </svg>
+              </button>
             </div>
             {#if showCoord}
               <!-- 坐标：点击定位图标后才展开，平时不显示经纬度 -->
               <div class="sub-field">
                 <div class="sub-head">
                   <span class="sub-title">坐标</span>
-                  <span class="hint"
-                    >地址自动定位，同场馆演出将同步该坐标 · 再次点击定位图标可收起</span
-                  >
+                  <span class="hint">
+                    地址自动定位，同场馆演出将同步该坐标 · 再次点击定位图标可收起
+                  </span>
                 </div>
                 {#if geoStatus === 'ok' && form.lat && form.lng}
                   <div class="geo-line">
@@ -1668,10 +1669,11 @@
                       stroke-linecap="round"
                       stroke-linejoin="round"
                       aria-hidden="true"
-                      ><path
-                        d="M12 21c4.5-4.6 7-8.1 7-12a7 7 0 1 0-14 0c0 3.9 2.5 7.4 7 12z"
-                      /><circle cx="12" cy="9" r="2.4" fill="currentColor" stroke="none" /></svg
                     >
+                      <path
+                        d="M12 21c4.5-4.6 7-8.1 7-12a7 7 0 1 0-14 0c0 3.9 2.5 7.4 7 12z"
+                      /><circle cx="12" cy="9" r="2.4" fill="currentColor" stroke="none" />
+                    </svg>
                     {form.lat}, {form.lng}
                   </div>
                 {:else if geoStatus === 'loading'}
@@ -1760,8 +1762,10 @@
                   class="star"
                   class:on={form.rating >= n}
                   onclick={() => setRating(n)}
-                  aria-label={`评分 ${n}`}>★</button
+                  aria-label={`评分 ${n}`}
                 >
+                  ★
+                </button>
               {/each}
               <span class="tiny rate-text">{form.rating ? `${form.rating} 分` : '未评分'}</span>
             </div>
@@ -1791,11 +1795,11 @@
               {#each conflicts as c (c.id)}
                 <li>
                   <span class="cf-name">{formatEventTitle(c.name, c.categoryName, [])}</span>
-                  <span class="cf-time"
-                    >{c.dateText || fmtDateLocal(c.date).replace('T', ' ')}{c.duration > 0
+                  <span class="cf-time">
+                    {c.dateText || fmtDateLocal(c.date).replace('T', ' ')}{c.duration > 0
                       ? ` · ${c.duration} 分钟`
-                      : ''}</span
-                  >
+                      : ''}
+                  </span>
                   {#if c.city || c.address}
                     <span class="cf-loc">{[c.city, c.address].filter(Boolean).join(' · ')}</span>
                   {/if}
@@ -1835,12 +1839,13 @@
       <!-- ============ 阵容 ============ -->
       <div class="card section">
         <h3>阵容</h3>
-        <label
-          >演员 <span class="hint"
-            >胶囊红＝已关联演员档案，灰＝<b>保存时会自动创建演员档案</b
-            >；回车生成胶囊，逗号分隔可一次添加多个；与既有档案同名（含空格/全半角差异）自动关联，若只是临时写法请在上方下拉里改选既有档案</span
-          ></label
-        >
+        <label>
+          演员 <span class="hint">
+            胶囊红＝已关联演员档案，灰＝<b>
+              保存时会自动创建演员档案
+            </b>；回车生成胶囊，逗号分隔可一次添加多个；与既有档案同名（含空格/全半角差异）自动关联，若只是临时写法请在上方下拉里改选既有档案
+          </span>
+        </label>
         <div class="combo">
           <div class="tagbox" onclick={(e) => e.currentTarget.querySelector('input')?.focus()}>
             {#each artistItems as item, i (item.key)}
@@ -1879,8 +1884,10 @@
                     ? () => removeArtist(item.id)
                     : () => removeFreeName(item.label)}
                   title={item.kind === 'linked' ? '移除该演员' : '移除'}
-                  aria-label={`移除 ${item.label}`}>✕</button
+                  aria-label={`移除 ${item.label}`}
                 >
+                  ✕
+                </button>
               </span>
             {/each}
             <input
@@ -1904,8 +1911,10 @@
                   type="button"
                   class="combo-item"
                   onmousedown={(e) => e.preventDefault()}
-                  onclick={() => addArtist(a.id)}>{a.name}</button
+                  onclick={() => addArtist(a.id)}
                 >
+                  {a.name}
+                </button>
               {/each}
               {#if artistDupHint}
                 <div class="combo-note">
@@ -1928,11 +1937,11 @@
             </div>
           {/if}
         </div>
-        <label
-          >剧团 <span class="hint"
-            >胶囊红＝既往演出用过该写法，灰＝全新剧团名；已有团体失焦自动添加，新名称回车生成胶囊，逗号分隔可一次添加多个</span
-          ></label
-        >
+        <label>
+          剧团 <span class="hint">
+            胶囊红＝既往演出用过该写法，灰＝全新剧团名；已有团体失焦自动添加，新名称回车生成胶囊，逗号分隔可一次添加多个
+          </span>
+        </label>
         <div class="combo">
           <div class="tagbox" onclick={(e) => e.currentTarget.querySelector('input')?.focus()}>
             {#each companyTags as t, ti (t)}
@@ -1974,8 +1983,10 @@
                   class="cap-x"
                   onclick={() => removeCompany(t)}
                   title="移除该团体"
-                  aria-label={`移除 ${t}`}>✕</button
+                  aria-label={`移除 ${t}`}
                 >
+                  ✕
+                </button>
               </span>
             {/each}
             <input
@@ -1996,8 +2007,10 @@
                   class="combo-item"
                   class:active={coi === companyActive}
                   onmousedown={(e) => e.preventDefault()}
-                  onclick={() => pickCompany(v)}>{v}</button
+                  onclick={() => pickCompany(v)}
                 >
+                  {v}
+                </button>
               {/each}
               {#if companyQuery.trim() && !filteredCompanies.length}
                 <div class="combo-empty">无匹配团体，回车添加新团体</div>
@@ -2051,32 +2064,36 @@
                     >
                       {savingDramaEdit ? '保存中…' : '保存'}
                     </button>
-                    <button type="button" class="btn ghost sm" onclick={cancelDramaEdit}
-                      >取消</button
-                    >
+                    <button type="button" class="btn ghost sm" onclick={cancelDramaEdit}>
+                      取消
+                    </button>
                   </div>
                 </div>
               {:else}
                 <div class="ply-head">
                   <span class="ply-name" title="拖动调整顺序">
                     <span class="cap-grip" aria-hidden="true">⠿</span>
-                    {d.name}{#if d.categoryNames?.length}<em class="ply-cat"
-                        >{d.categoryNames.join(' / ')}</em
-                      >{/if}
+                    {d.name}{#if d.categoryNames?.length}<em class="ply-cat">
+                        {d.categoryNames.join(' / ')}
+                      </em>{/if}
                   </span>
                   <span class="ply-ops">
                     <button
                       type="button"
                       class="ply-edit-btn"
                       onclick={() => startDramaEdit(d)}
-                      title="编辑该剧目名称">✎</button
+                      title="编辑该剧目名称"
                     >
+                      ✎
+                    </button>
                     <button
                       type="button"
                       class="ply-x"
                       onclick={() => removeDrama(d.id)}
-                      title="移除该剧目">✕</button
+                      title="移除该剧目"
                     >
+                      ✕
+                    </button>
                   </span>
                 </div>
                 {#if d.zhezis && d.zhezis.length}
@@ -2114,16 +2131,19 @@
                       class="btn primary sm"
                       onclick={() => createZheziFor(d.id)}
                       disabled={savingZhezi || !newZheziName.trim()}
-                      >{savingZhezi ? '添加中…' : '添加'}</button
                     >
+                      {savingZhezi ? '添加中…' : '添加'}
+                    </button>
                     <button
                       type="button"
                       class="btn ghost sm"
                       onclick={() => {
                         addZheziFor = '';
                         newZheziName = '';
-                      }}>取消</button
+                      }}
                     >
+                      取消
+                    </button>
                   </div>
                 {:else}
                   <button
@@ -2133,8 +2153,10 @@
                       addZheziFor = d.id;
                       newZheziName = '';
                       tick().then(() => zheziInput?.focus());
-                    }}>＋ 添加折子</button
+                    }}
                   >
+                    ＋ 添加折子
+                  </button>
                 {/if}
               {/if}
             </div>
@@ -2167,10 +2189,9 @@
                     class="combo-item"
                     onmousedown={(e) => e.preventDefault()}
                     onclick={() => addDrama(d.id)}
-                    >{d.name}{d.categoryNames?.length
-                      ? `（${d.categoryNames.join('/')}）`
-                      : ''}</button
                   >
+                    {d.name}{d.categoryNames?.length ? `（${d.categoryNames.join('/')}）` : ''}
+                  </button>
                 {:else}
                   <div class="combo-empty">无匹配剧目，可改用右侧新建</div>
                 {/each}
@@ -2193,8 +2214,9 @@
                   class="btn sm"
                   onclick={createNewDrama}
                   disabled={creatingDrama || !newDrama.name.trim()}
-                  >{creatingDrama ? '创建中…' : '创建并关联'}</button
                 >
+                  {creatingDrama ? '创建中…' : '创建并关联'}
+                </button>
               </div>
               {#if newDramaCandidates.length}
                 <div class="dup-list">
@@ -2208,9 +2230,9 @@
                         newDrama = { name: '' };
                       }}
                     >
-                      {d.name}{#if d.recordCount != null}<span class="dup-cnt"
-                          >{d.recordCount} 场</span
-                        >{/if}
+                      {d.name}{#if d.recordCount != null}<span class="dup-cnt">
+                          {d.recordCount} 场
+                        </span>{/if}
                     </button>
                   {/each}
                 </div>
@@ -2254,10 +2276,11 @@
               />{#if settings.multi_currency}<select
                   class="input cur"
                   bind:value={form.price_currency}
-                  >{#each currencyOptions(form.price_currency) as c (c)}<option value={c}
-                      >{c}</option
-                    >{/each}</select
-                >{/if}
+                >
+                  {#each currencyOptions(form.price_currency) as c (c)}<option value={c}>
+                      {c}
+                    </option>{/each}
+                </select>{/if}
             </div>
           </div>
           {#if settings.show_pay_price}
@@ -2276,10 +2299,11 @@
                 />{#if settings.multi_currency}<select
                     class="input cur"
                     bind:value={form.pay_price_currency}
-                    >{#each currencyOptions(form.pay_price_currency) as c (c)}<option value={c}
-                        >{c}</option
-                      >{/each}</select
-                  >{/if}
+                  >
+                    {#each currencyOptions(form.pay_price_currency) as c (c)}<option value={c}>
+                        {c}
+                      </option>{/each}
+                  </select>{/if}
               </div>
             </div>
           {/if}
@@ -2299,10 +2323,11 @@
                 />{#if settings.multi_currency}<select
                     class="input cur"
                     bind:value={form.other_cost_currency}
-                    >{#each currencyOptions(form.other_cost_currency) as c (c)}<option value={c}
-                        >{c}</option
-                      >{/each}</select
-                  >{/if}
+                  >
+                    {#each currencyOptions(form.other_cost_currency) as c (c)}<option value={c}>
+                        {c}
+                      </option>{/each}
+                  </select>{/if}
               </div>
             </div>
           {/if}
@@ -2310,11 +2335,11 @@
 
         {#if huozhiEnabled}
           <div class="huozhi-box">
-            <label
-              >货殖账单 ID <span class="hint"
-                >多个用逗号分隔，如 123,124；保存前可点「校验」确认账单存在</span
-              ></label
-            >
+            <label>
+              货殖账单 ID <span class="hint">
+                多个用逗号分隔，如 123,124；保存前可点「校验」确认账单存在
+              </span>
+            </label>
             <div class="huozhi-row">
               <input
                 class="input"
@@ -2408,9 +2433,9 @@
                 hidden
                 bind:this={fileInput}
               />
-              <button type="button" class="btn sm" onclick={() => (pickerOpen = true)}
-                >▦ 从已有演出引用</button
-              >
+              <button type="button" class="btn sm" onclick={() => (pickerOpen = true)}>
+                ▦ 从已有演出引用
+              </button>
             </div>
           </div>
         </div>
@@ -2436,9 +2461,9 @@
   {#if error}<Banner tone="error">{error}</Banner>{/if}
 
   <div class="actions">
-    <button type="submit" class="btn primary lg" disabled={saving}
-      >{saving ? '保存中…' : '保存'}</button
-    >
+    <button type="submit" class="btn primary lg" disabled={saving}>
+      {saving ? '保存中…' : '保存'}
+    </button>
     <button type="button" class="btn lg" onclick={onCancel}>取消</button>
   </div>
 </form>

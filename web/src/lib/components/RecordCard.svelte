@@ -143,12 +143,13 @@
       {#if troupeLayout.extra > 0}<span class="troupe-tag more">+{troupeLayout.extra}</span>{/if}
     </div>
     <div class="bottom">
-      {#if record.address}<span class="tag venue" title={record.address}>{record.address}</span
-        >{/if}
+      {#if record.address}<span class="tag venue" title={record.address}>
+          {record.address}
+        </span>{/if}
       {#if record.price !== null && record.price !== undefined}
-        <span class="price"
-          >{record.price === 0 ? '免费' : formatCurrency(record.price, record.price_currency)}</span
-        >
+        <span class="price">
+          {record.price === 0 ? '免费' : formatCurrency(record.price, record.price_currency)}
+        </span>
       {/if}
     </div>
   </div>

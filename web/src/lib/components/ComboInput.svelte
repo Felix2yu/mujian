@@ -142,8 +142,10 @@
           role="option"
           aria-selected={i === active}
           onmousedown={(e) => e.preventDefault()}
-          onclick={() => pick(v)}>{v}</button
+          onclick={() => pick(v)}
         >
+          {v}
+        </button>
       {/each}
     </div>
   {/if}

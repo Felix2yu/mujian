@@ -197,8 +197,10 @@
           class="ctags-suggest-item"
           class:active={i === activeIndex}
           onmousedown={(e) => e.preventDefault()}
-          onclick={() => pick(s)}>{s}</button
+          onclick={() => pick(s)}
         >
+          {s}
+        </button>
       {/each}
     </div>
   {/if}

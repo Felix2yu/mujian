@@ -171,9 +171,9 @@
               <textarea class="input" rows="2" placeholder="备注" bind:value={form.remark}
               ></textarea>
               <div>
-                <button class="btn sm" onclick={triggerUpload} disabled={uploading}
-                  >{uploading ? '上传中…' : '⇪ 头像'}</button
-                >
+                <button class="btn sm" onclick={triggerUpload} disabled={uploading}>
+                  {uploading ? '上传中…' : '⇪ 头像'}
+                </button>
                 <input
                   type="file"
                   accept="image/*"
@@ -187,15 +187,17 @@
           </div>
         </div>
         <div class="actions">
-          <button class="btn primary sm" onclick={save} disabled={saving || !form.name.trim()}
-            >{saving ? '保存中…' : '保存'}</button
-          >
+          <button class="btn primary sm" onclick={save} disabled={saving || !form.name.trim()}>
+            {saving ? '保存中…' : '保存'}
+          </button>
           <button
             class="btn ghost sm"
             onclick={() => {
               editing = false;
-            }}>取消</button
+            }}
           >
+            取消
+          </button>
         </div>
       {:else}
         <div class="head-main">
@@ -219,9 +221,9 @@
           </div>
           <div class="head-actions">
             <button class="btn sm" onclick={startEdit}>编辑</button>
-            <button class="btn danger sm" onclick={remove} disabled={deleting}
-              >{deleting ? '删除中…' : '删除'}</button
-            >
+            <button class="btn danger sm" onclick={remove} disabled={deleting}>
+              {deleting ? '删除中…' : '删除'}
+            </button>
           </div>
         </div>
         <MergePanel kind="artist" selfId={id} selfName={artist.name} />

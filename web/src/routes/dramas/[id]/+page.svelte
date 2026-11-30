@@ -260,21 +260,23 @@
           />
         </div>
         <div class="row">
-          <span class="muted small"
-            >留空剧种 = 按该剧目「单独演出」时的剧种自动统计（拼盘演出已自动排除）；手动填写可覆盖</span
-          >
+          <span class="muted small">
+            留空剧种 = 按该剧目「单独演出」时的剧种自动统计（拼盘演出已自动排除）；手动填写可覆盖
+          </span>
         </div>
         <textarea class="input" rows="2" placeholder="备注" bind:value={info.remark}></textarea>
         <div class="actions">
-          <button class="btn primary sm" onclick={saveInfo} disabled={saving || !info.name.trim()}
-            >{saving ? '保存中…' : '保存'}</button
-          >
+          <button class="btn primary sm" onclick={saveInfo} disabled={saving || !info.name.trim()}>
+            {saving ? '保存中…' : '保存'}
+          </button>
           <button
             class="btn ghost sm"
             onclick={() => {
               editingInfo = false;
-            }}>取消</button
+            }}
           >
+            取消
+          </button>
         </div>
       {:else}
         <div class="head-main">
@@ -287,17 +289,19 @@
               {#each drama.categoryNames || [] as cn, i (i)}<a
                   class="pill"
                   href={resolve(`/dramas?cat=${encodeURIComponent(cn)}`)}
-                  title="查看该剧种下的剧目">{cn}</a
-                >{/each}
+                  title="查看该剧种下的剧目"
+                >
+                  {cn}
+                </a>{/each}
               <span class="muted">{drama.zheziCount} 折 · {drama.recordCount} 场演出</span>
             </div>
             {#if drama.remark}<p class="remark">{drama.remark}</p>{/if}
           </div>
           <div class="head-actions">
             <button class="btn sm" onclick={startEdit}>编辑</button>
-            <button class="btn danger sm" onclick={removeDrama} disabled={deleting}
-              >{deleting ? '删除中…' : '删除'}</button
-            >
+            <button class="btn danger sm" onclick={removeDrama} disabled={deleting}>
+              {deleting ? '删除中…' : '删除'}
+            </button>
           </div>
         </div>
         <MergePanel kind="drama" selfId={id} selfName={drama.name} />
@@ -307,9 +311,9 @@
     <div class="card section">
       <div class="sec-head">
         <h3>折子</h3>
-        <span class="muted small"
-          >一次演出可能只演其中部分折子；按住拖把上下拖动即可调整顺序，不同剧种/剧团称呼不同时可添加别名</span
-        >
+        <span class="muted small">
+          一次演出可能只演其中部分折子；按住拖把上下拖动即可调整顺序，不同剧种/剧团称呼不同时可添加别名
+        </span>
       </div>
 
       <div class="zhezis">
@@ -360,8 +364,10 @@
                   <button
                     class="btn primary sm"
                     onclick={saveZhezi}
-                    disabled={saving || !form.name.trim()}>{saving ? '保存中…' : '保存'}</button
+                    disabled={saving || !form.name.trim()}
                   >
+                    {saving ? '保存中…' : '保存'}
+                  </button>
                   <button class="btn ghost sm" onclick={resetForm}>取消</button>
                 </div>
               </div>
@@ -377,9 +383,9 @@
               </div>
               <div class="z-ops">
                 <IconButton label="编辑" size="sm" onclick={() => editZhezi(z)}>✎</IconButton>
-                <IconButton label="删除" tone="danger" size="sm" onclick={() => removeZhezi(z)}
-                  >✕</IconButton
-                >
+                <IconButton label="删除" tone="danger" size="sm" onclick={() => removeZhezi(z)}>
+                  ✕
+                </IconButton>
               </div>
             {/if}
           </div>
@@ -414,9 +420,9 @@
               bind:value={form.remark}
               onkeydown={(e) => e.key === 'Enter' && saveZhezi()}
             />
-            <button class="btn primary" onclick={saveZhezi} disabled={saving || !form.name.trim()}
-              >{saving ? '保存中…' : '添加'}</button
-            >
+            <button class="btn primary" onclick={saveZhezi} disabled={saving || !form.name.trim()}>
+              {saving ? '保存中…' : '添加'}
+            </button>
           </div>
         </div>
       {/if}

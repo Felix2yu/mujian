@@ -294,10 +294,10 @@
       <h2 class="sec-title">🔍 对比差异 <span class="hint">近 12 个月 vs 去年同期</span></h2>
       <div class="card sec">
         <div class="compare-head">
-          <span
-            >今年同期累计 <b>{yoy.cs}</b> 场，去年同期 <b>{yoy.ps}</b> 场，同比
-            <b class="delta {yoy.pct >= 0 ? 'pos' : 'neg'}">{fmtPct(yoy.pct)}</b></span
-          >
+          <span>
+            今年同期累计 <b>{yoy.cs}</b> 场，去年同期 <b>{yoy.ps}</b> 场，同比
+            <b class="delta {yoy.pct >= 0 ? 'pos' : 'neg'}">{fmtPct(yoy.pct)}</b>
+          </span>
         </div>
         <CompareBars data={compareData} height={210} labelEvery={2} unit=" 场" />
         <div class="legend-compare">
@@ -330,10 +330,10 @@
                 {#if p.n < 3}
                   <span class="cp-na">样本不足（{p.n}）</span>
                 {:else}
-                  <span class="cp-bar"
-                    ><span class="cp-fill {corrTone(p.r)}" style="width:{Math.abs(p.r) * 100}%"
-                    ></span></span
-                  >
+                  <span class="cp-bar">
+                    <span class="cp-fill {corrTone(p.r)}" style="width:{Math.abs(p.r) * 100}%"
+                    ></span>
+                  </span>
                   <span class="cp-r {corrTone(p.r)}">r={p.r} <em>{corrStrength(p.r)}</em></span>
                 {/if}
               </li>
@@ -627,9 +627,9 @@
             <ul class="cov">
               {#each data.zhezi_coverage.dramas as c (c.drama_id)}
                 <li>
-                  <a class="cn" href={resolve('/dramas/{c.drama_id}')} title={c.drama_name}
-                    >{c.drama_name}</a
-                  >
+                  <a class="cn" href={resolve('/dramas/{c.drama_id}')} title={c.drama_name}>
+                    {c.drama_name}
+                  </a>
                   <span class="track"><span class="fill" style="width:{c.pct}%"></span></span>
                   <span class="cv">{c.seen}/{c.total} 折 · {c.pct}%</span>
                 </li>

@@ -207,8 +207,10 @@
           onclick={() => {
             file = null;
             resetImportState();
-          }}>清除</button
+          }}
         >
+          清除
+        </button>
       {/if}
     </div>
 
@@ -227,17 +229,17 @@
         <div class="pstats">
           <span class="pstat"><b>{preview.new_records ?? 0}</b> 新增</span>
           <span class="pstat"><b>{preview.updated_records ?? 0}</b> 覆盖</span>
-          <span class="pstat" class:warn={preview.skipped > 0}
-            ><b>{preview.skipped ?? 0}</b> 跳过</span
-          >
+          <span class="pstat" class:warn={preview.skipped > 0}>
+            <b>{preview.skipped ?? 0}</b> 跳过
+          </span>
           <span class="pstat"><b>{preview.records ?? 0}</b> 记录</span>
           <span class="pstat"><b>{preview.categories ?? 0}</b> 分类</span>
-          {#if preview.covers_imported}<span class="pstat"
-              ><b>{preview.covers_imported}</b> 封面</span
-            >{/if}
-          {#if preview.covers_missing}<span class="pstat warn"
-              ><b>{preview.covers_missing}</b> 封面缺失</span
-            >{/if}
+          {#if preview.covers_imported}<span class="pstat">
+              <b>{preview.covers_imported}</b> 封面
+            </span>{/if}
+          {#if preview.covers_missing}<span class="pstat warn">
+              <b>{preview.covers_missing}</b> 封面缺失
+            </span>{/if}
         </div>
         {#if preview.warnings?.length}
           <ul class="plist">
@@ -331,11 +333,11 @@
           {#each trash as t (t.id)}
             <div class="trash-row">
               <span class="trash-name">{t.name}</span>
-              <span class="trash-meta"
-                >{t.dateText ? t.dateText.slice(0, 10) : ''}{t.city ? ' · ' + t.city : ''} · 剩 {daysLeft(
+              <span class="trash-meta">
+                {t.dateText ? t.dateText.slice(0, 10) : ''}{t.city ? ' · ' + t.city : ''} · 剩 {daysLeft(
                   t.deleted_at
-                )} 天</span
-              >
+                )} 天
+              </span>
               <span class="trash-ops">
                 <button
                   type="button"

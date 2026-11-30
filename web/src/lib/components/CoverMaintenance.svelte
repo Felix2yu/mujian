@@ -258,8 +258,9 @@
     <div class="sec-head">
       <h3>② 未引用封面清理</h3>
       <div class="sec-actions">
-        {#if orphans.length}<button class="btn ghost sm" onclick={selectAllOrphans}>全选</button
-          >{/if}
+        {#if orphans.length}<button class="btn ghost sm" onclick={selectAllOrphans}>
+            全选
+          </button>{/if}
         <button class="btn sm" onclick={scanOrphans} disabled={orphansLoading}>
           {orphansLoading
             ? '扫描中…'
@@ -321,9 +322,9 @@
   <div class="card sec">
     <div class="sec-head">
       <h3>③ 统一缩略图</h3>
-      <button class="btn sm" onclick={runThumbs} disabled={thumbsBusy}
-        >{thumbsBusy ? '生成中…' : '重新生成缩略图'}</button
-      >
+      <button class="btn sm" onclick={runThumbs} disabled={thumbsBusy}>
+        {thumbsBusy ? '生成中…' : '重新生成缩略图'}
+      </button>
     </div>
     {#if thumbsBusy && thumbsProgress.total > 0}
       <p class="tiny">

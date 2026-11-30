@@ -292,28 +292,36 @@
             class="btn sm"
             disabled={page === 0 || loading}
             onclick={() => goto(0)}
-            aria-label="第一页">«</button
+            aria-label="第一页"
           >
+            «
+          </button>
           <button
             type="button"
             class="btn sm"
             disabled={page === 0 || loading}
-            onclick={() => goto(page - 1)}>上一页</button
+            onclick={() => goto(page - 1)}
           >
+            上一页
+          </button>
           <span class="tiny pager-label">{page + 1} / {totalPages}</span>
           <button
             type="button"
             class="btn sm"
             disabled={page >= totalPages - 1 || loading}
-            onclick={() => goto(page + 1)}>下一页</button
+            onclick={() => goto(page + 1)}
           >
+            下一页
+          </button>
           <button
             type="button"
             class="btn sm"
             disabled={page >= totalPages - 1 || loading}
             onclick={() => goto(totalPages - 1)}
-            aria-label="最后一页">»</button
+            aria-label="最后一页"
           >
+            »
+          </button>
         </div>
       {/if}
     </div>

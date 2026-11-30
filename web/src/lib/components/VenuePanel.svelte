@@ -131,9 +131,9 @@
     <button class="btn" onclick={refresh} disabled={loading}>
       {loading ? '加载中…' : '重新同步 / 刷新'}
     </button>
-    <span class="tiny muted"
-      >已识别 {venues.length} 个场馆，{venues.filter((v) => v.dup_group).length} 个疑似重复</span
-    >
+    <span class="tiny muted">
+      已识别 {venues.length} 个场馆，{venues.filter((v) => v.dup_group).length} 个疑似重复
+    </span>
   </div>
 
   {#if error}<Banner tone="error">{error}</Banner>{/if}

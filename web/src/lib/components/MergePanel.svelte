@@ -116,16 +116,17 @@
             {#if candidates.length}
               <optgroup label="同名（最可能是重复）">
                 {#each candidates as c (c.id)}
-                  <option value={c.id}
-                    >{c.name}{c.recordCount ? ` · ${c.recordCount} 场` : ''}</option
-                  >
+                  <option value={c.id}>
+                    {c.name}{c.recordCount ? ` · ${c.recordCount} 场` : ''}
+                  </option>
                 {/each}
               </optgroup>
             {/if}
             <optgroup label="其他{labelFor(kind)}">
               {#each others as o (o.id)}
-                <option value={o.id}>{o.name}{o.recordCount ? ` · ${o.recordCount} 场` : ''}</option
-                >
+                <option value={o.id}>
+                  {o.name}{o.recordCount ? ` · ${o.recordCount} 场` : ''}
+                </option>
               {/each}
             </optgroup>
           </select>
@@ -155,19 +156,19 @@
               <p class="tiny">将并入别名：{preview.aliases_added.join('、')}</p>
             {/if}
             <div class="btn-row">
-              <button class="btn danger sm" onclick={doMerge} disabled={busy}
-                >{busy ? '合并中…' : '确认合并'}</button
-              >
-              <button class="btn sm" onclick={() => (preview = null)} disabled={busy}
-                >重新选择</button
-              >
+              <button class="btn danger sm" onclick={doMerge} disabled={busy}>
+                {busy ? '合并中…' : '确认合并'}
+              </button>
+              <button class="btn sm" onclick={() => (preview = null)} disabled={busy}>
+                重新选择
+              </button>
             </div>
           </div>
         {:else}
           <div class="btn-row">
-            <button class="btn primary sm" onclick={showPreview} disabled={busy}
-              >{busy ? '计算中…' : '预览影响'}</button
-            >
+            <button class="btn primary sm" onclick={showPreview} disabled={busy}>
+              {busy ? '计算中…' : '预览影响'}
+            </button>
           </div>
         {/if}
       {/if}
