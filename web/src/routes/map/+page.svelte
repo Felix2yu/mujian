@@ -8,7 +8,6 @@
   import Segmented from '#lib/ui/Segmented.svelte';
   import EmptyState from '#lib/ui/EmptyState.svelte';
   import 'leaflet/dist/leaflet.css';
-  import 'leaflet.markercluster/dist/MarkerCluster.css';
   import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
   function loadPref(key, fallback) {
@@ -79,14 +78,15 @@
   let map = null;
   let tileLayer = null;
   let clusterGroup = null;
+  let MarkerClusterGroup = $state(null);
   let mapEl = $state(null);
 
   onMount(async () => {
     try {
       // 动态引入 leaflet（仅客户端，避免 SSR 依赖 window）
       L = (await import('leaflet')).default || L;
-      // 预引入 markercluster（会自动注册到 L）
-      await import('leaflet.markercluster');
+      // markercluster v2 不再把工厂挂到 L 上，改为显式导入类
+      ({ MarkerClusterGroup } = await import('leaflet.markercluster'));
       records = await api.mapPoints();
     } catch (e) {
       error = e.message;
@@ -97,7 +97,7 @@
 
   // 响应式：leaflet 就绪、容器已渲染、数据已加载后初始化地图（修复空白）
   $effect(() => {
-    if (L && mapEl && records && records.length > 0 && !map) {
+    if (L && MarkerClusterGroup && mapEl && records && records.length > 0 && !map) {
       initMap();
     }
   });
@@ -161,7 +161,7 @@
       clusterGroup.clearLayers();
       clusterGroup.remove();
     }
-    clusterGroup = L.markerClusterGroup({
+    clusterGroup = new MarkerClusterGroup({
       maxClusterRadius: 60,
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
