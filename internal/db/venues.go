@@ -548,6 +548,87 @@ func (db *DB) GetVenue(id string) (*Venue, error) {
 	return &v, nil
 }
 
+// CreateVenue 新建场馆。规范名不能为空，重名直接拒绝（合并请走 /venues/merge）。
+func (db *DB) CreateVenue(name, city string, lat, lng float64) (*Venue, error) {
+	name = strings.TrimSpace(name)
+	city = strings.TrimSpace(city)
+	if name == "" {
+		return nil, fmt.Errorf("场馆名不能为空")
+	}
+	var n int
+	if err := db.conn.QueryRow("SELECT COUNT(*) FROM venues WHERE name = ?", name).Scan(&n); err != nil {
+		return nil, err
+	}
+	if n > 0 {
+		return nil, fmt.Errorf("场馆「%s」已存在", name)
+	}
+	id := newID()
+	if _, err := db.conn.Exec(
+		"INSERT INTO venues (id, name, city, lat, lng, sort_order) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order),0)+1 FROM venues))",
+		id, name, city, lat, lng,
+	); err != nil {
+		return nil, err
+	}
+	return db.GetVenue(id)
+}
+
+// UpdateVenue 修改场馆名/城市/坐标。改名会同步改写引用旧名的演出地址，
+// 否则 records.address 仍指向旧写法，下一次 rescan 会把旧场馆又建回来。
+func (db *DB) UpdateVenue(id, name, city string, lat, lng float64) error {
+	name = strings.TrimSpace(name)
+	city = strings.TrimSpace(city)
+	if name == "" {
+		return fmt.Errorf("场馆名不能为空")
+	}
+	var oldName string
+	if err := db.conn.QueryRow("SELECT name FROM venues WHERE id = ?", id).Scan(&oldName); err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("场馆不存在")
+		}
+		return err
+	}
+	tx, err := db.conn.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if name != oldName {
+		var dup int
+		if err := tx.QueryRow("SELECT COUNT(*) FROM venues WHERE name = ? AND id <> ?", name, id).Scan(&dup); err != nil {
+			return err
+		}
+		if dup > 0 {
+			return fmt.Errorf("场馆「%s」已存在", name)
+		}
+		if _, err := tx.Exec(
+			"UPDATE records SET address = ? WHERE address = ? AND deleted_at = 0",
+			name, oldName,
+		); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(
+		"UPDATE venues SET name = ?, city = ?, lat = ?, lng = ? WHERE id = ?",
+		name, city, lat, lng, id,
+	); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// DeleteVenue 只允许删除没有演出引用的场馆，避免把地址与场馆层的对应关系删断。
+func (db *DB) DeleteVenue(id string) error {
+	v, err := db.GetVenue(id)
+	if err != nil {
+		return err
+	}
+	if v.RecordCount > 0 {
+		return fmt.Errorf("该场馆仍有 %d 场演出，先把演出改到其他场馆", v.RecordCount)
+	}
+	_, err = db.conn.Exec("DELETE FROM venues WHERE id = ?", id)
+	return err
+}
+
 func parseCoord(s string) (float64, float64, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {

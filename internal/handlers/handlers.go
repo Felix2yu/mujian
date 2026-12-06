@@ -142,6 +142,9 @@ func (h *Handler) Routes() chi.Router {
 
 	// 场馆层：以 records.address 为唯一真源的去重实体，支持同址合并。
 	r.Get("/venues", h.listVenues)
+	r.Post("/venues", h.createVenue)
+	r.Put("/venues/{id}", h.updateVenue)
+	r.Delete("/venues/{id}", h.deleteVenue)
 	r.Post("/venues/merge", h.mergeVenues)
 	r.Post("/venues/rescan", h.rescanVenues)
 
@@ -1167,6 +1170,58 @@ func (h *Handler) listVenues(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonResp(w, 200, venues)
+}
+
+type venueBody struct {
+	Name string  `json:"name"`
+	City string  `json:"city"`
+	Lat  float64 `json:"lat"`
+	Lng  float64 `json:"lng"`
+}
+
+// POST /api/venues — 新建场馆。
+func (h *Handler) createVenue(w http.ResponseWriter, r *http.Request) {
+	var body venueBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		jsonErr(w, 400, "invalid request body")
+		return
+	}
+	venue, err := h.db.CreateVenue(body.Name, body.City, body.Lat, body.Lng)
+	if err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
+	jsonResp(w, 201, venue)
+}
+
+// PUT /api/venues/{id} — 改名/改城市/改坐标；改名会同步改写演出地址。
+func (h *Handler) updateVenue(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body venueBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		jsonErr(w, 400, "invalid request body")
+		return
+	}
+	if err := h.db.UpdateVenue(id, body.Name, body.City, body.Lat, body.Lng); err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
+	venue, err := h.db.GetVenue(id)
+	if err != nil {
+		jsonErr(w, 500, err.Error())
+		return
+	}
+	jsonResp(w, 200, venue)
+}
+
+// DELETE /api/venues/{id} — 仅允许删除没有演出引用的场馆。
+func (h *Handler) deleteVenue(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.db.DeleteVenue(id); err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
+	jsonResp(w, 200, map[string]string{"message": "deleted"})
 }
 
 // mergeVenuesRequest supports folding multiple source venues into one target.
