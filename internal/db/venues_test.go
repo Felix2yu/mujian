@@ -140,6 +140,36 @@ func TestVenuesCRUD(t *testing.T) {
 	t.Logf("RescanVenues: added=%d removed=%d", added, removed)
 }
 
+func TestVenueCreateUpdateDelete(t *testing.T) {
+	db := newTestDB(t)
+	_ = db.UpsertRecord(models.Record{ID: "r1", Name: "演出", Address: "旧剧场", City: "上海", Date: time.Now().Unix()})
+
+	venue, err := db.CreateVenue("旧剧场", "上海", 31.2, 121.4)
+	if err != nil || venue.ID == "" {
+		t.Fatalf("CreateVenue: %v %+v", err, venue)
+	}
+	if _, err := db.CreateVenue("旧剧场", "上海", 0, 0); err == nil {
+		t.Fatal("重名场馆应被拒绝")
+	}
+
+	if err := db.UpdateVenue(venue.ID, "新剧场", "上海", 31.2, 121.4); err != nil {
+		t.Fatalf("UpdateVenue: %v", err)
+	}
+	rec, err := db.GetRecord("r1")
+	if err != nil || rec.Address != "新剧场" {
+		t.Fatalf("改名应同步改写演出地址: %q %v", rec.Address, err)
+	}
+	if err := db.DeleteVenue(venue.ID); err == nil {
+		t.Fatal("仍有演出引用时不应允许删除场馆")
+	}
+	if err := db.DeleteRecord("r1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.DeleteVenue(venue.ID); err != nil {
+		t.Fatalf("无引用后应可删除: %v", err)
+	}
+}
+
 func TestMergeVenues(t *testing.T) {
 	db := newTestDB(t)
 	base := time.Now().Unix()
