@@ -1,10 +1,70 @@
 <script>
+  import { get } from 'svelte/store';
   import { confirmState, resolveConfirm } from '#lib/confirm.js';
   import { fade } from 'svelte/transition';
 
-  function onKey(e) {
-    if (e.key === 'Escape') resolveConfirm(false);
+  let card = null;
+  let focusFrame = 0;
+  const focusableSelector =
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function onWindowKey(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      resolveConfirm(false);
+      return;
+    }
+    if (event.key !== 'Tab' || !card) return;
+
+    const nodes = [...card.querySelectorAll(focusableSelector)].filter(
+      (el) => el.offsetParent !== null
+    );
+    if (nodes.length === 0) {
+      event.preventDefault();
+      return;
+    }
+
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !card.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
+
+  $effect(() => {
+    if (!$confirmState.open || typeof window === 'undefined') return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onWindowKey, true);
+
+    focusFrame = requestAnimationFrame(() => {
+      const selector = $confirmState.danger ? '[data-confirm-cancel]' : '[data-confirm-ok]';
+      card?.querySelector(selector)?.focus();
+    });
+
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      window.removeEventListener('keydown', onWindowKey, true);
+      document.body.style.overflow = previousOverflow;
+
+      // effect cleanup 刷新节拍内可能读到旧 store 闭包；微任务中读取最新状态，
+      // 避免关闭后焦点归还守卫被旧 open=true 短路。
+      queueMicrotask(() => {
+        if (get(confirmState).open) return;
+        const opener = get(confirmState).opener;
+        if (opener && document.contains(opener) && opener !== document.body) {
+          opener.focus();
+        }
+      });
+    };
+  });
 </script>
 
 {#if $confirmState.open}
@@ -12,11 +72,11 @@
     class="cm-backdrop"
     role="presentation"
     onclick={() => resolveConfirm(false)}
-    onkeydown={onKey}
     transition:fade={{ duration: 120 }}
   >
     <div
       class="cm-card"
+      bind:this={card}
       role="alertdialog"
       aria-modal="true"
       aria-label={$confirmState.title}
@@ -31,12 +91,13 @@
         </div>
       {/if}
       <div class="cm-actions">
-        <button class="btn" type="button" onclick={() => resolveConfirm(false)}>
+        <button class="btn" type="button" data-confirm-cancel onclick={() => resolveConfirm(false)}>
           {$confirmState.cancelLabel}
         </button>
         <button
           class="btn {$confirmState.danger ? 'danger' : 'primary'}"
           type="button"
+          data-confirm-ok
           onclick={() => resolveConfirm(true)}
         >
           {$confirmState.confirmLabel}

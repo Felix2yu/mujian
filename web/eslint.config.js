@@ -13,7 +13,15 @@ export default defineConfig(
   // scripts/ 同为构建期脚本（build-sw 生成器 + SW 模板），退出 eslint；
   // prettier 仍对它们格式化（见 .prettierignore 未排除 scripts/）。
   {
-    ignores: ['dist/', 'node_modules/', '.svelte-kit/', 'static/', 'scripts/']
+    ignores: [
+      'dist/',
+      'node_modules/',
+      '.svelte-kit/',
+      'static/',
+      'scripts/',
+      // 标准仓逐字节同步的 TS 副本；本仓是纯 JS ESLint 工程，不引入 TS parser。
+      'src/lib/http-client.ts'
+    ]
   },
   js.configs.recommended,
   svelte.configs.recommended,

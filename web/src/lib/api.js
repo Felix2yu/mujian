@@ -1,3 +1,5 @@
+import { createHttpClient, defaultNormalize } from './http-client.ts';
+
 const API_BASE = '';
 
 // Optional bearer token (set on the settings page, stored locally). When the
@@ -40,30 +42,43 @@ export async function verifyAuthToken(token) {
   }
 }
 
-async function request(path, options = {}) {
-  const url = `${API_BASE}${path}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const res = await fetch(url, {
-      // same-origin：同源部署下与 include 等效，跨域部署时不会把 cookie
-      // 泄漏给第三方站点（配合无 CSRF token 的现状，这是更安全的默认值）。
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
-      ...options,
-      signal: controller.signal
-    });
-
-    if (!res.ok) {
-      if (res.status === 401) markUnauthorized();
-      const err = await res.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(err.error || 'Request failed');
+const httpClient = createHttpClient({
+  // 保持本仓旧 request() 的 15s 默认超时；NDJSON 长连接走 streamRequest()。
+  timeoutMs: 15000,
+  credentials: 'same-origin',
+  onUnauthorized: markUnauthorized,
+  resolveErrorMessage: (ctx) => {
+    const body = ctx.json;
+    if (body && typeof body === 'object' && 'error' in body && body.error) {
+      return String(body.error);
     }
-    if (res.status === 204) return null;
-    return res.json();
-  } finally {
-    clearTimeout(timer);
-  }
+    return undefined;
+  },
+  normalize: (ctx) => (ctx.status === 204 ? null : defaultNormalize(ctx))
+});
+
+async function request(path, options = {}) {
+  const { headers, timeoutMs = 15000, ...init } = options;
+  return httpClient.request(path, {
+    ...init,
+    timeoutMs,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+      ...(headers || {})
+    }
+  });
+}
+
+// multipart 不能手设 Content-Type：浏览器需要自动写入 boundary。
+// 导入/上传可能处理大文件，显式关闭标准客户端的 15s 超时。
+function formRequest(path, form) {
+  return httpClient.request(path, {
+    method: 'POST',
+    body: form,
+    headers: authHeaders(),
+    timeoutMs: 0
+  });
 }
 
 // Stream a request whose body is newline-delimited JSON (NDJSON). Each line is
@@ -178,21 +193,11 @@ export const api = {
     request('/api/costs/unreview', { method: 'POST', body: JSON.stringify(payload) }),
 
   // 导入/恢复：dryRun 时不落库，只返回 { new_records, updated_records, skipped, issues, warnings }
-  importRecords: async (file, { dryRun = false } = {}) => {
+  importRecords: (file, { dryRun = false } = {}) => {
     const form = new FormData();
     form.append('file', file);
     const qs = dryRun ? '?dry_run=1' : '';
-    const res = await fetch(`${API_BASE}/api/records/import${qs}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: authHeaders(),
-      body: form
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Import failed' }));
-      throw new Error(err.error || 'Import failed');
-    }
-    return res.json();
+    return formRequest(`/api/records/import${qs}`, form);
   },
 
   listCategories: () => request('/api/categories'),
@@ -338,20 +343,10 @@ export const api = {
     request('/api/backup/prune', { method: 'POST', body: JSON.stringify({ keep }) }),
   backupDeleteAll: () => request('/api/backup/all', { method: 'DELETE' }),
 
-  uploadFile: async (file) => {
+  uploadFile: (file) => {
     const form = new FormData();
     form.append('file', file);
-    const res = await fetch(`${API_BASE}/api/upload`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: authHeaders(),
-      body: form
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
-      throw new Error(err.error || 'Upload failed');
-    }
-    return res.json();
+    return formRequest('/api/upload', form);
   },
 
   // 同 backupDownloadUrl：导出直链也要带 ?token= 才能通过鉴权。

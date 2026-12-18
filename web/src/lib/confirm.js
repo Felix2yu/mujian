@@ -11,7 +11,8 @@ export const confirmState = writable({
   cancelLabel: '取消',
   danger: false,
   impact: null, // 可选影响面数字（如将删除的条数）
-  impactLabel: '条'
+  impactLabel: '条',
+  opener: null
 });
 
 let resolver = null;
@@ -29,7 +30,9 @@ export function askConfirm(opts = {}) {
       cancelLabel: opts.cancelLabel || '取消',
       danger: opts.danger ?? true,
       impact: opts.impact ?? null,
-      impactLabel: opts.impactLabel || '条'
+      impactLabel: opts.impactLabel || '条',
+      // 必须在点击处理函数的用户手势同步栈内捕获；弹层渲染后 activeElement 会变化。
+      opener: document.activeElement
     });
   });
 }
