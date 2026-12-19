@@ -53,7 +53,7 @@ func (h *Handler) migrateToS3(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 			return
 		}
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	if ok {

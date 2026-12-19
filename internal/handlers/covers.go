@@ -52,7 +52,7 @@ func (h *Handler) listCovers(w http.ResponseWriter, r *http.Request) {
 
 	covers, total, err := h.db.ListCoverPicker(q, limit, page*limit)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	// 批量解析缩略图 key：选择器网格用 thumb（400px）而不是 2000px 原图
@@ -76,12 +76,12 @@ func (h *Handler) getCoverDuplicates(w http.ResponseWriter, r *http.Request) {
 
 	scanned, err := h.db.SyncCovers(h.storage)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	groups, err := h.db.GetDuplicateGroups()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	if groups == nil {
@@ -179,7 +179,7 @@ func (h *Handler) mergeCovers(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) getCoverOrphans(w http.ResponseWriter, r *http.Request) {
 	keys, err := h.storage.ListCoverKeys()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	files := []models.OrphanItem{}
@@ -223,7 +223,7 @@ func (h *Handler) cleanupCovers(w http.ResponseWriter, r *http.Request) {
 
 	keys, err := h.storage.ListCoverKeys()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
@@ -264,7 +264,7 @@ func (h *Handler) purgeTrash(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		keys, err := h.storage.ListTrashKeys()
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "matched": len(keys)})
@@ -272,7 +272,7 @@ func (h *Handler) purgeTrash(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := h.storage.PurgeTrash()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{"purged": n})
@@ -294,7 +294,7 @@ func (h *Handler) regenerateThumbs(w http.ResponseWriter, r *http.Request) {
 		updated, lerr := h.runRegenerateThumbs(r, func(map[string]interface{}) {})
 		coverMu.Unlock()
 		if lerr != nil {
-			jsonErr(w, 500, lerr.Error())
+			jsonInternalErr(w, lerr)
 			return
 		}
 		jsonResp(w, 200, map[string]interface{}{"updated": updated})
@@ -419,13 +419,13 @@ func (h *Handler) convertCover(w http.ResponseWriter, r *http.Request) {
 
 	newKey, converted, err := h.storage.ConvertCover(req.Key, format)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
 	if newKey != req.Key {
 		if err := h.db.RepointCoverRefs(req.Key, newKey); err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		// regenerate thumbnails for affected records
@@ -469,7 +469,7 @@ func (h *Handler) convertBatchCovers(w http.ResponseWriter, r *http.Request) {
 		res, lerr := h.runBatchConvert(r, format, func(map[string]interface{}) {})
 		coverMu.Unlock()
 		if lerr != nil {
-			jsonErr(w, 500, lerr.Error())
+			jsonInternalErr(w, lerr)
 			return
 		}
 		jsonResp(w, 200, map[string]interface{}{

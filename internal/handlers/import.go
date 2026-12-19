@@ -116,7 +116,7 @@ func (h *Handler) importJSON(w http.ResponseWriter, file io.Reader, dryRun bool)
 	if dryRun {
 		result, err := h.db.PreviewImport(data)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, importResponse(result, 0, 0))
@@ -125,7 +125,7 @@ func (h *Handler) importJSON(w http.ResponseWriter, file io.Reader, dryRun bool)
 
 	result, err := h.db.ImportData(data)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, importResponse(result, 0, 0))
@@ -182,7 +182,7 @@ func (h *Handler) importZipArchive(w http.ResponseWriter, zr *zip.Reader, dryRun
 		// 预览不写文件、不落库：只统计压缩包内的封面数量。
 		result, err := h.db.PreviewImport(&data)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		// found = 压缩包中能匹配到的封面数（预览语义：将导入这么多张），
@@ -196,7 +196,7 @@ func (h *Handler) importZipArchive(w http.ResponseWriter, zr *zip.Reader, dryRun
 
 	result, err := h.db.ImportData(&data)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 

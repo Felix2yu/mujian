@@ -35,12 +35,12 @@ func (h *Handler) getCostPending(w http.ResponseWriter, r *http.Request) {
 	enabled := h.cfg.GetCostEnabledFields()
 	records, err := h.db.ListCostPending(r.Context(), limit, enabled)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	summary, err := h.db.CostSummary(enabled)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -178,7 +178,7 @@ func (h *Handler) postCostReview(w http.ResponseWriter, r *http.Request) {
 			n, err = h.db.SetCostAmount(ids, k.field, k.amount)
 		}
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		affected += n
@@ -186,7 +186,7 @@ func (h *Handler) postCostReview(w http.ResponseWriter, r *http.Request) {
 
 	summary, err := h.db.CostSummary(h.cfg.GetCostEnabledFields())
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -231,13 +231,13 @@ func (h *Handler) postCostUnreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
 	summary, err := h.db.CostSummary(h.cfg.GetCostEnabledFields())
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -52,7 +53,8 @@ func (h *Handler) parseAI(w http.ResponseWriter, r *http.Request) {
 	if pageURL := extractURL(text); pageURL != "" {
 		title, pageText, err := fetchPageText(pageURL)
 		if err != nil {
-			jsonErr(w, 502, "抓取链接失败："+err.Error()+"。可改为直接复制文章正文文本重试")
+			log.Printf("[handlers] fetch page %s: %v", pageURL, err)
+			jsonErr(w, 502, "抓取链接失败，请检查链接是否可公开访问；也可改为直接复制文章正文文本重试")
 			return
 		}
 		srcURL, srcTitle = pageURL, title
@@ -71,7 +73,8 @@ func (h *Handler) parseAI(w http.ResponseWriter, r *http.Request) {
 
 	out, err := callLLM(ai, userMsg)
 	if err != nil {
-		jsonErr(w, 502, "AI 解析失败："+err.Error())
+		log.Printf("[handlers] ai parse: %v", err)
+		jsonErr(w, 502, "AI 解析失败，请稍后重试")
 		return
 	}
 	if srcURL != "" {

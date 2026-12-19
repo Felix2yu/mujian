@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"mujian/internal/backup"
 	"mujian/internal/config"
 	"mujian/internal/db"
@@ -232,6 +233,12 @@ func jsonErr(w http.ResponseWriter, status int, msg string) {
 	jsonResp(w, status, map[string]string{"error": msg})
 }
 
+// jsonInternalErr 记录内部错误原文，对外只回通用文案，避免把 SQL / 路径带给前端。
+func jsonInternalErr(w http.ResponseWriter, err error) {
+	log.Printf("[handlers] internal error: %v", err)
+	jsonErr(w, http.StatusInternalServerError, "服务器内部错误，请稍后重试")
+}
+
 // normalizeRecord fills derived fields (id, date<->dateText) before persist.
 func normalizeRecord(r *models.RecordRequest) {
 	if r.Date == 0 && r.DateText != "" {
@@ -327,13 +334,13 @@ func (h *Handler) listRecords(w http.ResponseWriter, r *http.Request) {
 	countFilter.Offset = 0
 	total, err := h.db.CountRecordsContext(r.Context(), countFilter)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
 	recs, err := h.db.ListRecordsContext(r.Context(), f)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -347,7 +354,7 @@ func (h *Handler) listAllRecords(w http.ResponseWriter, r *http.Request) {
 	// Explicit "everything" endpoint: exempt from the list row caps.
 	recs, err := h.db.ListRecordsContext(r.Context(), db.RecordFilter{NoLimit: true})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, recs)
@@ -361,7 +368,7 @@ func (h *Handler) searchRecords(w http.ResponseWriter, r *http.Request) {
 	}
 	recs, err := h.db.ListRecordsContext(r.Context(), db.RecordFilter{Query: q})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, recs)
@@ -396,7 +403,7 @@ func (h *Handler) createRecord(w http.ResponseWriter, r *http.Request) {
 
 	rec, err := h.db.CreateRecord(req)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, rec)
@@ -424,7 +431,7 @@ func (h *Handler) updateRecord(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) deleteRecord(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if err := h.db.DeleteRecord(id); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -434,7 +441,7 @@ func (h *Handler) deleteRecord(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listRecordPhotos(w http.ResponseWriter, r *http.Request) {
 	photos, err := h.db.ListRecordPhotos(chi.URLParam(r, "id"))
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{"photos": photos})
@@ -456,7 +463,7 @@ func (h *Handler) addRecordPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	photo, err := h.db.AddRecordPhoto(recordID, req.Key)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, photo)
@@ -466,7 +473,7 @@ func (h *Handler) addRecordPhoto(w http.ResponseWriter, r *http.Request) {
 // （图片本体内容寻址，留待封面清理统一回收）。
 func (h *Handler) deleteRecordPhoto(w http.ResponseWriter, r *http.Request) {
 	if err := h.db.DeleteRecordPhoto(chi.URLParam(r, "id"), chi.URLParam(r, "pid")); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -482,7 +489,7 @@ func (h *Handler) reorderRecordPhotos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.ReorderRecordPhotos(chi.URLParam(r, "id"), req.IDs); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "reordered"})
@@ -494,7 +501,7 @@ func (h *Handler) listDeletedRecords(w http.ResponseWriter, r *http.Request) {
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 	recs, err := h.db.ListDeletedRecords(limit, offset)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	total, _ := h.db.DeletedCount()
@@ -522,14 +529,14 @@ func (h *Handler) purgeRecord(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		ok, err := h.db.RecordExists(id)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "matched": boolToInt(ok)})
 		return
 	}
 	if err := h.db.PurgeRecord(id); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "purged"})
@@ -547,7 +554,7 @@ func (h *Handler) purgeRecordsTrash(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		n, err := h.db.CountDeletedRecords()
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "matched": n})
@@ -555,7 +562,7 @@ func (h *Handler) purgeRecordsTrash(w http.ResponseWriter, r *http.Request) {
 	}
 	recs, err := h.db.ListDeletedRecords(0, 0)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	purged := 0
@@ -572,7 +579,7 @@ func (h *Handler) purgeRecordsTrash(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) alignVenues(w http.ResponseWriter, r *http.Request) {
 	res, err := h.db.AlignVenueCoordinates()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, res)
@@ -628,7 +635,7 @@ func (h *Handler) batchUpdate(w http.ResponseWriter, r *http.Request) {
 	if req.DryRun != nil && *req.DryRun {
 		n, err := h.db.CountRecordsByIDs(req.IDs)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "matched": n})
@@ -663,7 +670,7 @@ func (h *Handler) batchUpdate(w http.ResponseWriter, r *http.Request) {
 		ArtistNames:       req.ArtistNames,
 	})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{"updated": updated})
@@ -686,7 +693,7 @@ func (h *Handler) batchDelete(w http.ResponseWriter, r *http.Request) {
 	if req.DryRun != nil && *req.DryRun {
 		n, err := h.db.CountRecordsByIDs(req.IDs)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "matched": n})
@@ -694,7 +701,7 @@ func (h *Handler) batchDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	deleted, err := h.db.BatchDeleteRecords(req.IDs)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{"deleted": deleted})
@@ -703,7 +710,7 @@ func (h *Handler) batchDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listCategories(w http.ResponseWriter, r *http.Request) {
 	cats, err := h.db.ListCategories()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, cats)
@@ -735,7 +742,7 @@ func (h *Handler) createCategory(w http.ResponseWriter, r *http.Request) {
 		cat.ActiveIDs = []string{}
 	}
 	if err := h.db.UpsertCategory(&cat); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, cat)
@@ -766,7 +773,7 @@ func (h *Handler) updateCategory(w http.ResponseWriter, r *http.Request) {
 		cat.ActiveIDs = []string{}
 	}
 	if err := h.db.UpsertCategory(&cat); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, cat)
@@ -778,7 +785,7 @@ func (h *Handler) deleteCategory(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		n, err := h.db.PreviewDeleteCategory(id)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "recordsAffected": n})
@@ -786,7 +793,7 @@ func (h *Handler) deleteCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := h.db.DeleteCategory(id)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]any{"message": "deleted", "recordsAffected": n})
@@ -811,7 +818,7 @@ type zheziReq struct {
 func (h *Handler) listDramaTree(w http.ResponseWriter, r *http.Request) {
 	tree, err := h.db.ListDramaTree()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, tree)
@@ -820,7 +827,7 @@ func (h *Handler) listDramaTree(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listDramas(w http.ResponseWriter, r *http.Request) {
 	dramas, err := h.db.ListDramas()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, dramas)
@@ -838,7 +845,7 @@ func (h *Handler) createDrama(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := h.db.SaveDrama(models.Drama{Name: strings.TrimSpace(req.Name), Aliases: req.Aliases, CategoryNames: req.CategoryNames, Remark: req.Remark})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, d)
@@ -867,7 +874,7 @@ func (h *Handler) updateDrama(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := h.db.SaveDrama(models.Drama{ID: id, Name: strings.TrimSpace(req.Name), Aliases: req.Aliases, CategoryNames: req.CategoryNames, Remark: req.Remark})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, d)
@@ -879,14 +886,14 @@ func (h *Handler) deleteDrama(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		n, err := h.db.PreviewDeleteDrama(id)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "recordsAffected": n})
 		return
 	}
 	if err := h.db.DeleteDrama(id); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -905,7 +912,7 @@ func (h *Handler) createZhezi(w http.ResponseWriter, r *http.Request) {
 	}
 	z, err := h.db.CreateZhezi(models.Zhezi{DramaID: dramaID, Name: strings.TrimSpace(req.Name), Aliases: req.Aliases, Remark: req.Remark})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, z)
@@ -935,14 +942,14 @@ func (h *Handler) deleteZhezi(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		n, err := h.db.PreviewDeleteZhezi(id)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "recordsAffected": n})
 		return
 	}
 	if err := h.db.DeleteZhezi(id); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -958,7 +965,7 @@ func (h *Handler) reorderZhezis(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.ReorderZhezis(dramaID, req.IDs); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "reordered"})
@@ -974,7 +981,7 @@ func (h *Handler) reorderDramas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.ReorderDramas(req.IDs); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "reordered"})
@@ -985,7 +992,7 @@ func (h *Handler) reorderDramas(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listArtists(w http.ResponseWriter, r *http.Request) {
 	artists, err := h.db.ListArtists()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, artists)
@@ -1019,7 +1026,7 @@ func (h *Handler) createArtist(w http.ResponseWriter, r *http.Request) {
 		Bio:        req.Bio,
 	})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 201, a)
@@ -1065,7 +1072,7 @@ func (h *Handler) updateArtist(w http.ResponseWriter, r *http.Request) {
 		Bio:        req.Bio,
 	})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, a)
@@ -1076,14 +1083,14 @@ func (h *Handler) deleteArtist(w http.ResponseWriter, r *http.Request) {
 	if wantsDryRun(r) {
 		n, err := h.db.PreviewDeleteArtist(id)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "recordsAffected": n})
 		return
 	}
 	if err := h.db.DeleteArtist(id); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -1166,7 +1173,7 @@ func (h *Handler) mergeDramas(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listVenues(w http.ResponseWriter, r *http.Request) {
 	venues, err := h.db.ListVenues()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, venues)
@@ -1208,7 +1215,7 @@ func (h *Handler) updateVenue(w http.ResponseWriter, r *http.Request) {
 	}
 	venue, err := h.db.GetVenue(id)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, venue)
@@ -1260,7 +1267,7 @@ func (h *Handler) mergeVenues(w http.ResponseWriter, r *http.Request) {
 	}
 	// 合并后刷新场馆层（清理被改写的零记录行、纳入新地址）。
 	if _, _, rerr := h.db.RescanVenues(); rerr != nil {
-		jsonErr(w, 500, rerr.Error())
+		jsonInternalErr(w, rerr)
 		return
 	}
 	jsonResp(w, 200, map[string]any{"dry_run": false, "records_rewritten": rewritten})
@@ -1271,7 +1278,7 @@ func (h *Handler) mergeVenues(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) rescanVenues(w http.ResponseWriter, r *http.Request) {
 	added, removed, err := h.db.RescanVenues()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]any{"added": added, "removed": removed})
@@ -1287,7 +1294,7 @@ func (h *Handler) reorderArtists(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.ReorderArtists(req.IDs); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "reordered"})
@@ -1297,7 +1304,7 @@ func (h *Handler) reorderArtists(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) listArtistTree(w http.ResponseWriter, r *http.Request) {
 	tree, err := h.db.ListArtistTree()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, tree)
@@ -1313,7 +1320,7 @@ func (h *Handler) reorderCategories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.ReorderCategories(req.IDs); err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "reordered"})
@@ -1326,7 +1333,7 @@ func (h *Handler) getStats(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.db.GetStats()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	h.statsCache.set(stats)
@@ -1340,7 +1347,7 @@ func (h *Handler) getDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.db.GetDashboardStats()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	h.dashboardCache.set(stats)
@@ -1354,7 +1361,7 @@ func (h *Handler) getAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := h.db.GetAnalytics()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	h.analyticsCache.set(data)
@@ -1379,7 +1386,7 @@ func (h *Handler) getYearlyReport(w http.ResponseWriter, r *http.Request) {
 	}
 	rep, err := h.db.GetYearlyReport(year)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	m := map[int]*models.YearlyReport{}
@@ -1400,7 +1407,7 @@ func (h *Handler) getYearlyReport(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) getMapPoints(w http.ResponseWriter, r *http.Request) {
 	pts, err := h.db.ListMapPoints()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, pts)
@@ -1424,7 +1431,7 @@ func (h *Handler) getCalendar(w http.ResponseWriter, r *http.Request) {
 	}
 	events, err := h.db.GetCalendarEvents(year, month)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	// 月度小结按「货殖账单优先、否则记录内费用」计算；账单在此解析并挂到
@@ -1449,7 +1456,7 @@ func (h *Handler) getHolidays(w http.ResponseWriter, r *http.Request) {
 	}
 	days, err := h.db.ListHolidayDays(year)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	m := make(map[string]map[string]any, len(days))
@@ -1487,7 +1494,7 @@ func (h *Handler) getTimeConflicts(w http.ResponseWriter, r *http.Request) {
 	}
 	recs, err := h.db.FindTimeOverlaps(start, duration, q.Get("exclude"), 20)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, recs)
@@ -1497,7 +1504,7 @@ func (h *Handler) getICS(w http.ResponseWriter, r *http.Request) {
 	// Calendar subscription must contain every record: bypass the row caps.
 	recs, err := h.db.ListRecordsContext(r.Context(), db.RecordFilter{NoLimit: true})
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	// Only 正常(0) and 想看(1) performances appear in the calendar feed;
@@ -1564,7 +1571,7 @@ func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) runBackupNow(w http.ResponseWriter, r *http.Request) {
 	name, err := h.backup.RunNow()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{"file": name})
@@ -1613,7 +1620,7 @@ func (h *Handler) pruneBackups(w http.ResponseWriter, r *http.Request) {
 	// 本地删除会同步删除 S3 上的同名副本（仅当已开启 S3 推送）。
 	deleted, remoteDeleted, err := h.backup.PruneTo(req.Keep)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -1628,7 +1635,7 @@ func (h *Handler) pruneBackups(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) deleteAllBackups(w http.ResponseWriter, r *http.Request) {
 	deleted, remoteDeleted, err := h.backup.DeleteAll()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -1668,7 +1675,7 @@ func (h *Handler) restoreFromBackup(w http.ResponseWriter, r *http.Request) {
 
 	data, err := h.backup.Read(req.File)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
@@ -1690,7 +1697,7 @@ func (h *Handler) restoreFromBackup(w http.ResponseWriter, r *http.Request) {
 		if dry {
 			result, err := h.db.PreviewImport(&export)
 			if err != nil {
-				jsonErr(w, 500, err.Error())
+				jsonInternalErr(w, err)
 				return
 			}
 			jsonResp(w, 200, importResponse(result, 0, 0))
@@ -1698,7 +1705,7 @@ func (h *Handler) restoreFromBackup(w http.ResponseWriter, r *http.Request) {
 		}
 		result, err := h.db.ImportData(&export)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]interface{}{
@@ -1719,7 +1726,7 @@ func (h *Handler) updateSettings(w http.ResponseWriter, r *http.Request) {
 	if err := h.cfg.SaveToFile(filepath.Join(h.cfg.DBPath, "..", "settings.json")); err != nil {
 		// 内存里已经生效，落盘失败说明下次启动会回到旧设置——如实告诉前端，
 		// 别让它显示"已保存"。
-		jsonErr(w, 500, "settings applied but failed to persist: "+err.Error())
+		jsonInternalErr(w, fmt.Errorf("settings applied but failed to persist: %w", err))
 		return
 	}
 	// 备份间隔可能变了：让调度器重算下次运行时间
@@ -1830,7 +1837,7 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 
 	key, thumb, created, err := h.storage.SaveUpload(header)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]interface{}{
@@ -1847,7 +1854,7 @@ func (h *Handler) exportRecords(w http.ResponseWriter, r *http.Request) {
 	}
 	b, err := h.exportDataJSON()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	filename := fmt.Sprintf("mujian_export_%s.json", time.Now().Format("20060102"))
@@ -1872,7 +1879,7 @@ func (h *Handler) exportDataJSON() ([]byte, error) {
 func (h *Handler) exportZIP(w http.ResponseWriter, r *http.Request) {
 	b, err := h.exportZipBytes()
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	filename := fmt.Sprintf("mujian_export_%s.zip", time.Now().Format("20060102"))
@@ -1961,7 +1968,7 @@ func (h *Handler) backupRestore(w http.ResponseWriter, r *http.Request) {
 		if wantsDryRun(r) {
 			result, err := h.db.PreviewImport(&data)
 			if err != nil {
-				jsonErr(w, 500, err.Error())
+				jsonInternalErr(w, err)
 				return
 			}
 			jsonResp(w, 200, importResponse(result, 0, 0))
@@ -1969,7 +1976,7 @@ func (h *Handler) backupRestore(w http.ResponseWriter, r *http.Request) {
 		}
 		result, err := h.db.ImportData(&data)
 		if err != nil {
-			jsonErr(w, 500, err.Error())
+			jsonInternalErr(w, err)
 			return
 		}
 		jsonResp(w, 200, map[string]interface{}{

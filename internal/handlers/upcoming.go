@@ -111,7 +111,7 @@ func (h *Handler) listUpcomingRecords(w http.ResponseWriter, r *http.Request) {
 		NoLimit:  true,
 	})
 	if err != nil {
-		jsonErr(w, http.StatusInternalServerError, err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 
