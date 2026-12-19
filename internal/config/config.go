@@ -83,25 +83,25 @@ var (
 func Load() *Config {
 	loc := loadTimezone(getEnv("TZ", "Asia/Shanghai"))
 	global = &Config{
-		AllowLocalStorage:      os.Getenv("ALLOW_LOCAL_STORAGE") != "false",
+		AllowLocalStorage:      getEnv("ALLOW_LOCAL_STORAGE", "true") != "false",
 		DBPath:                 getEnv("DB_PATH", "./data/mujian.db"),
 		UploadDir:              getEnv("UPLOAD_DIR", "./data/uploads"),
 		Port:                   getEnv("PORT", "8080"),
 		Timezone:               loc.String(),
-		AuthToken:              os.Getenv("MJ_AUTH_TOKEN"),
+		AuthToken:              getLegacyEnv("AUTH_TOKEN", "MJ_AUTH_TOKEN"),
 		BackupIntervalHours:    getEnvInt("BACKUP_INTERVAL_HOURS", 0),
 		BackupKeep:             getEnvInt("BACKUP_KEEP", 10),
 		BackupFormat:           getEnv("BACKUP_FORMAT", "db"),
-		BackupRemote:           os.Getenv("BACKUP_REMOTE") == "true",
+		BackupRemote:           getEnv("BACKUP_REMOTE", "") == "true",
 		Theme:                  getEnv("THEME", "auto"),
 		StorageType:            getEnv("STORAGE_TYPE", "local"),
 		ImageFormat:            getEnv("IMAGE_FORMAT", "avif"),
-		S3Endpoint:             os.Getenv("S3_ENDPOINT"),
-		S3Bucket:               os.Getenv("S3_BUCKET"),
+		S3Endpoint:             getEnv("S3_ENDPOINT", ""),
+		S3Bucket:               getEnv("S3_BUCKET", ""),
 		S3Region:               getEnv("S3_REGION", "us-east-1"),
-		S3AccessKey:            os.Getenv("S3_ACCESS_KEY"),
-		S3SecretKey:            os.Getenv("S3_SECRET_KEY"),
-		S3PublicURL:            os.Getenv("S3_PUBLIC_URL"),
+		S3AccessKey:            getEnv("S3_ACCESS_KEY", ""),
+		S3SecretKey:            getEnv("S3_SECRET_KEY", ""),
+		S3PublicURL:            getEnv("S3_PUBLIC_URL", ""),
 		ShowFriends:            true,
 		ShowPayPrice:           true,
 		ShowOtherCost:          true,
@@ -116,9 +116,9 @@ func Load() *Config {
 		AIBaseURL:              "https://api.openai.com/v1",
 		AIAPIKey:               "",
 		AIModel:                "",
-		HuozhiEnabled:          os.Getenv("HUOZHI_ENABLED") == "true",
-		HuozhiDomain:           os.Getenv("HUOZHI_DOMAIN"),
-		HuozhiAPIKey:           os.Getenv("HUOZHI_API_KEY"),
+		HuozhiEnabled:          getEnv("HUOZHI_ENABLED", "") == "true",
+		HuozhiDomain:           getEnv("HUOZHI_DOMAIN", ""),
+		HuozhiAPIKey:           getEnv("HUOZHI_API_KEY", ""),
 		HuozhiBillPath:         getEnv("HUOZHI_BILL_PATH", "/bills/{id}"),
 		HuozhiTicketCategories: getEnv("HUOZHI_TICKET_CATEGORIES", huozhi.DefaultTicketCategories),
 	}
@@ -815,15 +815,31 @@ func (c *Config) LoadFromFile(path string) error {
 	return nil
 }
 
+// envLookup 读取环境变量：优先 MUJIAN_<KEY>，兼容无前缀旧名称 <KEY>。
+func envLookup(key string) string {
+	if v := os.Getenv("MUJIAN_" + key); v != "" {
+		return v
+	}
+	return os.Getenv(key)
+}
+
+// getLegacyEnv 读取带历史专用前缀的配置项：优先 MUJIAN_<KEY>，再回退 legacy。
+func getLegacyEnv(key, legacy string) string {
+	if v := os.Getenv("MUJIAN_" + key); v != "" {
+		return v
+	}
+	return os.Getenv(legacy)
+}
+
 func getEnv(key, def string) string {
-	if v := os.Getenv(key); v != "" {
+	if v := envLookup(key); v != "" {
 		return v
 	}
 	return def
 }
 
 func getEnvInt(key string, def int) int {
-	if v := os.Getenv(key); v != "" {
+	if v := envLookup(key); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			return n
 		}

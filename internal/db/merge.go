@@ -2,7 +2,7 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
+	"errors"
 	"mujian/internal/models"
 	"strings"
 )
@@ -52,18 +52,18 @@ func mergeAliasDelta(targetName string, targetAliases []string, sourceName strin
 // PreviewMergeArtists reports what MergeArtists(source, target) would do.
 func (db *DB) PreviewMergeArtists(sourceID, targetID string) (*MergePreview, error) {
 	if sourceID == "" || targetID == "" {
-		return nil, fmt.Errorf("需要提供 source 与 target")
+		return nil, validationf("需要提供 source 与 target")
 	}
 	if sourceID == targetID {
-		return nil, fmt.Errorf("source 与 target 是同一个演员，无需合并")
+		return nil, validationf("source 与 target 是同一个演员，无需合并")
 	}
 	source, err := db.GetArtist(sourceID)
 	if err != nil {
-		return nil, fmt.Errorf("source 演员不存在: %w", err)
+		return nil, mergeLookupErr(err, "source 演员")
 	}
 	target, err := db.GetArtist(targetID)
 	if err != nil {
-		return nil, fmt.Errorf("target 演员不存在: %w", err)
+		return nil, mergeLookupErr(err, "target 演员")
 	}
 	p := &MergePreview{
 		Kind: "artist",
@@ -93,18 +93,18 @@ func (db *DB) PreviewMergeArtists(sourceID, targetID string) (*MergePreview, err
 // PreviewMergeDramas reports what MergeDramas(source, target) would do.
 func (db *DB) PreviewMergeDramas(sourceID, targetID string) (*MergePreview, error) {
 	if sourceID == "" || targetID == "" {
-		return nil, fmt.Errorf("需要提供 source 与 target")
+		return nil, validationf("需要提供 source 与 target")
 	}
 	if sourceID == targetID {
-		return nil, fmt.Errorf("source 与 target 是同一个剧目，无需合并")
+		return nil, validationf("source 与 target 是同一个剧目，无需合并")
 	}
 	source, err := db.GetDrama(sourceID)
 	if err != nil {
-		return nil, fmt.Errorf("source 剧目不存在: %w", err)
+		return nil, mergeLookupErr(err, "source 剧目")
 	}
 	target, err := db.GetDrama(targetID)
 	if err != nil {
-		return nil, fmt.Errorf("target 剧目不存在: %w", err)
+		return nil, mergeLookupErr(err, "target 剧目")
 	}
 	p := &MergePreview{
 		Kind: "drama",
@@ -155,19 +155,19 @@ type MergeArtistsResult struct {
 // are filled from source, and the source artist row is deleted.
 func (db *DB) MergeArtists(sourceID, targetID string) (*MergeArtistsResult, error) {
 	if sourceID == "" || targetID == "" {
-		return nil, fmt.Errorf("需要提供 source 与 target")
+		return nil, validationf("需要提供 source 与 target")
 	}
 	if sourceID == targetID {
-		return nil, fmt.Errorf("source 与 target 是同一个演员，无需合并")
+		return nil, validationf("source 与 target 是同一个演员，无需合并")
 	}
 
 	source, err := db.GetArtist(sourceID)
 	if err != nil {
-		return nil, fmt.Errorf("source 演员不存在: %w", err)
+		return nil, mergeLookupErr(err, "source 演员")
 	}
 	target, err := db.GetArtist(targetID)
 	if err != nil {
-		return nil, fmt.Errorf("target 演员不存在: %w", err)
+		return nil, mergeLookupErr(err, "target 演员")
 	}
 
 	res := &MergeArtistsResult{SourceID: sourceID, TargetID: targetID, AliasesAdded: []string{}}
@@ -267,19 +267,19 @@ type MergeDramasResult struct {
 // and the source drama row is deleted.
 func (db *DB) MergeDramas(sourceID, targetID string) (*MergeDramasResult, error) {
 	if sourceID == "" || targetID == "" {
-		return nil, fmt.Errorf("需要提供 source 与 target")
+		return nil, validationf("需要提供 source 与 target")
 	}
 	if sourceID == targetID {
-		return nil, fmt.Errorf("source 与 target 是同一个剧目，无需合并")
+		return nil, validationf("source 与 target 是同一个剧目，无需合并")
 	}
 
 	source, err := db.GetDrama(sourceID)
 	if err != nil {
-		return nil, fmt.Errorf("source 剧目不存在: %w", err)
+		return nil, mergeLookupErr(err, "source 剧目")
 	}
 	target, err := db.GetDrama(targetID)
 	if err != nil {
-		return nil, fmt.Errorf("target 剧目不存在: %w", err)
+		return nil, mergeLookupErr(err, "target 剧目")
 	}
 
 	res := &MergeDramasResult{SourceID: sourceID, TargetID: targetID, AliasesAdded: []string{}}
@@ -402,4 +402,13 @@ func (db *DB) listZhezisByDramaTx(tx *sql.Tx, dramaID string) ([]models.Zhezi, e
 		out = append(out, z)
 	}
 	return out, rows.Err()
+}
+
+// mergeLookupErr 把「合并对象不存在」统一成面向用户的校验错误；
+// 数据库故障等其它错误保持原样，由 API 层按 500 处理。
+func mergeLookupErr(err error, label string) error {
+	if IsValidation(err) || errors.Is(err, sql.ErrNoRows) {
+		return validationf("%s不存在", label)
+	}
+	return err
 }

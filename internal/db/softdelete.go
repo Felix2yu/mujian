@@ -1,7 +1,6 @@
 package db
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -51,7 +50,7 @@ func (db *DB) RestoreRecord(id string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return fmt.Errorf("deleted record not found: %s", id)
+		return validationf("记录不在回收站里，可能已被恢复或删除")
 	}
 	return nil
 }

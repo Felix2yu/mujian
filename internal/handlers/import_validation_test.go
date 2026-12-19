@@ -41,7 +41,7 @@ func TestImportValidationErrors(t *testing.T) {
 	// .json that is not valid JSON.
 	res, body = uploadFile(t, ts.URL+"/api/records/import", "file", "bad.json", []byte("{nope"), "")
 	expectStatus(t, res, 400, "invalid json")
-	if !strings.Contains(string(body), "failed to parse export") {
+	if !strings.Contains(string(body), "解析失败") {
 		t.Errorf("invalid json body: %s", body)
 	}
 
@@ -55,7 +55,7 @@ func TestImportValidationErrors(t *testing.T) {
 	// .zip whose bytes are not a zip archive.
 	res, body = uploadFile(t, ts.URL+"/api/records/import", "file", "broken.zip", []byte("not a zip"), "")
 	expectStatus(t, res, 400, "invalid zip")
-	if !strings.Contains(string(body), "invalid zip") {
+	if !strings.Contains(string(body), "zip") {
 		t.Errorf("invalid zip body: %s", body)
 	}
 

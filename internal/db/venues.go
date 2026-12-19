@@ -2,7 +2,6 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
 	"math"
 	"regexp"
 	"sort"
@@ -389,11 +388,11 @@ func (db *DB) ListVenues() ([]Venue, error) {
 // PreviewMergeVenues 报告把 sources 并入 target 会改写多少条记录、并入多少别名。
 func (db *DB) PreviewMergeVenues(targetID string, sourceIDs []string) (*MergePreview, error) {
 	if targetID == "" || len(sourceIDs) == 0 {
-		return nil, fmt.Errorf("需要提供 target 与至少一个 source")
+		return nil, validationf("需要提供 target 与至少一个 source")
 	}
 	target, err := db.GetVenue(targetID)
 	if err != nil {
-		return nil, fmt.Errorf("target 场馆不存在: %w", err)
+		return nil, mergeLookupErr(err, "target 场馆")
 	}
 	p := &MergePreview{Kind: "venue", Target: MergeSide{ID: target.ID, Name: target.Name, RecordCount: target.RecordCount}}
 	rewritten := 0
@@ -407,7 +406,7 @@ func (db *DB) PreviewMergeVenues(targetID string, sourceIDs []string) (*MergePre
 		}
 		src, err := db.GetVenue(sid)
 		if err != nil {
-			return nil, fmt.Errorf("source 场馆不存在: %w", err)
+			return nil, mergeLookupErr(err, "source 场馆")
 		}
 		p.Source = MergeSide{ID: src.ID, Name: src.Name, RecordCount: src.RecordCount}
 		p.Sources = append(p.Sources, MergeSide{ID: src.ID, Name: src.Name, RecordCount: src.RecordCount})
@@ -450,7 +449,7 @@ func (db *DB) PreviewMergeVenues(targetID string, sourceIDs []string) (*MergePre
 func (db *DB) MergeVenues(targetID string, sourceIDs []string) (rewritten int64, err error) {
 	target, err := db.GetVenue(targetID)
 	if err != nil {
-		return 0, fmt.Errorf("target 场馆不存在: %w", err)
+		return 0, mergeLookupErr(err, "target 场馆")
 	}
 	tx, err := db.conn.Begin()
 	if err != nil {
@@ -471,7 +470,7 @@ func (db *DB) MergeVenues(targetID string, sourceIDs []string) (rewritten int64,
 		}
 		src, err := db.GetVenue(sid)
 		if err != nil {
-			return 0, fmt.Errorf("source 场馆不存在: %w", err)
+			return 0, mergeLookupErr(err, "source 场馆")
 		}
 		norm := normVenueName(src.Name)
 		rows, err := tx.Query("SELECT id, address FROM records WHERE deleted_at = 0")
@@ -534,7 +533,7 @@ func (db *DB) GetVenue(id string) (*Venue, error) {
 	err := db.conn.QueryRow("SELECT id, name, city, lat, lng, aliases, sort_order FROM venues WHERE id = ?", id).
 		Scan(&v.ID, &v.Name, &v.City, &v.Lat, &v.Lng, &rawAliases, &v.SortOrder)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("venue not found")
+		return nil, validationf("场馆不存在")
 	}
 	if err != nil {
 		return nil, err
@@ -553,14 +552,14 @@ func (db *DB) CreateVenue(name, city string, lat, lng float64) (*Venue, error) {
 	name = strings.TrimSpace(name)
 	city = strings.TrimSpace(city)
 	if name == "" {
-		return nil, fmt.Errorf("场馆名不能为空")
+		return nil, validationf("场馆名不能为空")
 	}
 	var n int
 	if err := db.conn.QueryRow("SELECT COUNT(*) FROM venues WHERE name = ?", name).Scan(&n); err != nil {
 		return nil, err
 	}
 	if n > 0 {
-		return nil, fmt.Errorf("场馆「%s」已存在", name)
+		return nil, validationf("场馆「%s」已存在", name)
 	}
 	id := newID()
 	if _, err := db.conn.Exec(
@@ -578,12 +577,12 @@ func (db *DB) UpdateVenue(id, name, city string, lat, lng float64) error {
 	name = strings.TrimSpace(name)
 	city = strings.TrimSpace(city)
 	if name == "" {
-		return fmt.Errorf("场馆名不能为空")
+		return validationf("场馆名不能为空")
 	}
 	var oldName string
 	if err := db.conn.QueryRow("SELECT name FROM venues WHERE id = ?", id).Scan(&oldName); err != nil {
 		if err == sql.ErrNoRows {
-			return fmt.Errorf("场馆不存在")
+			return validationf("场馆不存在")
 		}
 		return err
 	}
@@ -598,7 +597,7 @@ func (db *DB) UpdateVenue(id, name, city string, lat, lng float64) error {
 			return err
 		}
 		if dup > 0 {
-			return fmt.Errorf("场馆「%s」已存在", name)
+			return validationf("场馆「%s」已存在", name)
 		}
 		if _, err := tx.Exec(
 			"UPDATE records SET address = ? WHERE address = ? AND deleted_at = 0",
@@ -623,7 +622,7 @@ func (db *DB) DeleteVenue(id string) error {
 		return err
 	}
 	if v.RecordCount > 0 {
-		return fmt.Errorf("该场馆仍有 %d 场演出，先把演出改到其他场馆", v.RecordCount)
+		return validationf("该场馆仍有 %d 场演出，先把演出改到其他场馆", v.RecordCount)
 	}
 	_, err = db.conn.Exec("DELETE FROM venues WHERE id = ?", id)
 	return err

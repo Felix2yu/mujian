@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"mujian/internal/backup"
@@ -237,6 +238,21 @@ func jsonErr(w http.ResponseWriter, status int, msg string) {
 func jsonInternalErr(w http.ResponseWriter, err error) {
 	log.Printf("[handlers] internal error: %v", err)
 	jsonErr(w, http.StatusInternalServerError, "服务器内部错误，请稍后重试")
+}
+
+// jsonValidationErr 把 db 层的业务校验错误按指定 4xx 返回；其它错误按 500 处理。
+func jsonValidationErr(w http.ResponseWriter, status int, err error) {
+	if db.IsValidation(err) {
+		jsonErr(w, status, err.Error())
+		return
+	}
+	jsonInternalErr(w, err)
+}
+
+// jsonBadForm 返回表单解析失败的通用文案；解析器细节只进日志。
+func jsonBadForm(w http.ResponseWriter, err error) {
+	log.Printf("[handlers] invalid multipart form: %v", err)
+	jsonErr(w, 400, "上传内容不是合法的表单数据，请刷新页面后重试")
 }
 
 // normalizeRecord fills derived fields (id, date<->dateText) before persist.
@@ -512,7 +528,7 @@ func (h *Handler) listDeletedRecords(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) restoreRecord(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if err := h.db.RestoreRecord(id); err != nil {
-		jsonErr(w, 404, err.Error())
+		jsonValidationErr(w, 404, err)
 		return
 	}
 	rec, err := h.db.GetRecord(id)
@@ -1130,7 +1146,7 @@ func (h *Handler) mergeArtists(w http.ResponseWriter, r *http.Request) {
 	if dry {
 		p, err := h.db.PreviewMergeArtists(req.SourceID, req.TargetID)
 		if err != nil {
-			jsonErr(w, 400, err.Error())
+			jsonValidationErr(w, 400, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "preview": p})
@@ -1138,7 +1154,7 @@ func (h *Handler) mergeArtists(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.db.MergeArtists(req.SourceID, req.TargetID)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 200, map[string]any{"dry_run": false, "result": res})
@@ -1155,7 +1171,7 @@ func (h *Handler) mergeDramas(w http.ResponseWriter, r *http.Request) {
 	if dry {
 		p, err := h.db.PreviewMergeDramas(req.SourceID, req.TargetID)
 		if err != nil {
-			jsonErr(w, 400, err.Error())
+			jsonValidationErr(w, 400, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "preview": p})
@@ -1163,7 +1179,7 @@ func (h *Handler) mergeDramas(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.db.MergeDramas(req.SourceID, req.TargetID)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 200, map[string]any{"dry_run": false, "result": res})
@@ -1195,7 +1211,7 @@ func (h *Handler) createVenue(w http.ResponseWriter, r *http.Request) {
 	}
 	venue, err := h.db.CreateVenue(body.Name, body.City, body.Lat, body.Lng)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 201, venue)
@@ -1210,7 +1226,7 @@ func (h *Handler) updateVenue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.db.UpdateVenue(id, body.Name, body.City, body.Lat, body.Lng); err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	venue, err := h.db.GetVenue(id)
@@ -1225,7 +1241,7 @@ func (h *Handler) updateVenue(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) deleteVenue(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if err := h.db.DeleteVenue(id); err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -1254,7 +1270,7 @@ func (h *Handler) mergeVenues(w http.ResponseWriter, r *http.Request) {
 	if dry {
 		p, err := h.db.PreviewMergeVenues(req.TargetID, req.SourceIDs)
 		if err != nil {
-			jsonErr(w, 400, err.Error())
+			jsonValidationErr(w, 400, err)
 			return
 		}
 		jsonResp(w, 200, map[string]any{"dry_run": true, "preview": p})
@@ -1262,7 +1278,7 @@ func (h *Handler) mergeVenues(w http.ResponseWriter, r *http.Request) {
 	}
 	rewritten, err := h.db.MergeVenues(req.TargetID, req.SourceIDs)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	// 合并后刷新场馆层（清理被改写的零记录行、纳入新地址）。
@@ -1542,7 +1558,7 @@ func (h *Handler) getAutocomplete(w http.ResponseWriter, r *http.Request) {
 	field := chi.URLParam(r, "field")
 	values, err := h.db.GetAutocomplete(field)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 200, values)
@@ -1553,7 +1569,7 @@ func (h *Handler) getByField(w http.ResponseWriter, r *http.Request) {
 	value := chi.URLParam(r, "value")
 	recs, err := h.db.GetByField(field, value)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		jsonValidationErr(w, 400, err)
 		return
 	}
 	jsonResp(w, 200, recs)
@@ -1587,7 +1603,15 @@ func (h *Handler) downloadBackup(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Query().Get("file")
 	data, err := h.backup.Read(name)
 	if err != nil {
-		jsonErr(w, 400, err.Error())
+		if errors.Is(err, backup.ErrNotFound) {
+			jsonErr(w, 404, "备份文件不存在")
+			return
+		}
+		if errors.Is(err, backup.ErrInvalidName) {
+			jsonErr(w, 400, err.Error())
+			return
+		}
+		jsonInternalErr(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
@@ -1598,7 +1622,11 @@ func (h *Handler) downloadBackup(w http.ResponseWriter, r *http.Request) {
 // DELETE /api/backup?file= — 删除一份快照。
 func (h *Handler) deleteBackup(w http.ResponseWriter, r *http.Request) {
 	if err := h.backup.Delete(r.URL.Query().Get("file")); err != nil {
-		jsonErr(w, 400, err.Error())
+		if errors.Is(err, backup.ErrInvalidName) {
+			jsonErr(w, 400, err.Error())
+			return
+		}
+		jsonInternalErr(w, err)
 		return
 	}
 	jsonResp(w, 200, map[string]string{"message": "deleted"})
@@ -1683,7 +1711,7 @@ func (h *Handler) restoreFromBackup(w http.ResponseWriter, r *http.Request) {
 		if filepath.Ext(req.File) == ".zip" {
 			zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 			if err != nil {
-				jsonErr(w, 400, "invalid zip archive: "+err.Error())
+				jsonErr(w, 400, "备份文件损坏或不是有效的 zip 压缩包")
 				return
 			}
 			h.importZipArchive(w, zr, dry)
@@ -1691,7 +1719,7 @@ func (h *Handler) restoreFromBackup(w http.ResponseWriter, r *http.Request) {
 		}
 		var export models.ExportData
 		if err := json.Unmarshal(data, &export); err != nil {
-			jsonErr(w, 400, "invalid export file: "+err.Error())
+			jsonErr(w, 400, "备份文件不是合法的 JSON 导出文件")
 			return
 		}
 		if dry {
@@ -1821,7 +1849,7 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		jsonErr(w, 400, "invalid multipart form: "+err.Error())
+		jsonBadForm(w, err)
 		return
 	}
 	_, header, err := r.FormFile("file")
@@ -1948,7 +1976,7 @@ func writeZipEntryBytes(zw *zip.Writer, name string, data []byte) error {
 
 func (h *Handler) backupRestore(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		jsonErr(w, 400, "invalid multipart form: "+err.Error())
+		jsonBadForm(w, err)
 		return
 	}
 	file, _, err := r.FormFile("file")
@@ -1960,7 +1988,7 @@ func (h *Handler) backupRestore(w http.ResponseWriter, r *http.Request) {
 
 	var data models.ExportData
 	if err := json.NewDecoder(file).Decode(&data); err != nil {
-		jsonErr(w, 400, "invalid export file: "+err.Error())
+		jsonErr(w, 400, "备份文件不是合法的 JSON 导出文件")
 		return
 	}
 

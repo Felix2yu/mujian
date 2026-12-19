@@ -40,7 +40,7 @@ func (h *Handler) importRecords(w http.ResponseWriter, r *http.Request) {
 	// maxMemory only bounds the in-RAM portion; the rest spills to disk. The
 	// total request size is capped by bodyLimitMiddleware (640MB).
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		jsonErr(w, 400, "invalid multipart form: "+err.Error())
+		jsonBadForm(w, err)
 		return
 	}
 	file, header, err := r.FormFile("file")
@@ -100,12 +100,12 @@ func importResponse(result *db.ImportResult, coversImported, coversMissing int) 
 func (h *Handler) importJSON(w http.ResponseWriter, file io.Reader, dryRun bool) {
 	raw, err := io.ReadAll(file)
 	if err != nil {
-		jsonErr(w, 400, "failed to read file: "+err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	data, err := parseImport(raw)
 	if err != nil {
-		jsonErr(w, 400, "failed to parse export: "+err.Error())
+		jsonErr(w, 400, "导出文件解析失败，请检查是否为有效的 JSON 导出文件")
 		return
 	}
 	if len(data.Records) == 0 && len(data.Categories) == 0 {
@@ -137,12 +137,12 @@ func (h *Handler) importJSON(w http.ResponseWriter, file io.Reader, dryRun bool)
 func (h *Handler) importZIP(w http.ResponseWriter, file io.Reader, dryRun bool) {
 	raw, err := io.ReadAll(file)
 	if err != nil {
-		jsonErr(w, 400, "failed to read archive: "+err.Error())
+		jsonInternalErr(w, err)
 		return
 	}
 	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
-		jsonErr(w, 400, "invalid zip archive: "+err.Error())
+		jsonErr(w, 400, "压缩包损坏或不是有效的 zip 文件")
 		return
 	}
 	h.importZipArchive(w, zr, dryRun)
@@ -156,12 +156,12 @@ func (h *Handler) importZipArchive(w http.ResponseWriter, zr *zip.Reader, dryRun
 	switch entry := findZipBySuffix(zr, "ji_lu_xian_chang.android"); {
 	case entry != nil:
 		if err := readDecompressedJSON(entry, &data); err != nil {
-			jsonErr(w, 400, "failed to parse JI_LU_XIAN_CHANG.android: "+err.Error())
+			jsonErr(w, 400, "压缩包内的数据文件解析失败，请检查文件是否完整")
 			return
 		}
 	case findZipBySuffix(zr, "data.json") != nil:
 		if err := readZipJSON(findZipBySuffix(zr, "data.json"), &data); err != nil {
-			jsonErr(w, 400, "failed to parse data.json: "+err.Error())
+			jsonErr(w, 400, "压缩包内的数据文件解析失败，请检查文件是否完整")
 			return
 		}
 	default:

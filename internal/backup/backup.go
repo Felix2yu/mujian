@@ -183,6 +183,12 @@ func (m *Manager) List() []BackupInfo {
 	return out
 }
 
+// ErrInvalidName 表示快照文件名不合法（路径穿越或扩展名不在白名单内）。
+var ErrInvalidName = errors.New("备份文件名不合法")
+
+// ErrNotFound 表示请求的快照文件不存在。
+var ErrNotFound = errors.New("备份文件不存在")
+
 // ValidateName guards against path traversal: only snapshot files inside the
 // backup dir may be addressed. Exported for the restore endpoint.
 func ValidateName(name string) error {
@@ -192,7 +198,7 @@ func ValidateName(name string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("invalid backup file name: %q", name)
+	return fmt.Errorf("%w：%q", ErrInvalidName, name)
 }
 
 // Read returns the raw bytes of a snapshot (download / restore).
@@ -202,7 +208,11 @@ func (m *Manager) Read(name string) ([]byte, error) {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return os.ReadFile(filepath.Join(m.dir, name))
+	data, err := os.ReadFile(filepath.Join(m.dir, name))
+	if os.IsNotExist(err) {
+		return nil, fmt.Errorf("%w：%s", ErrNotFound, name)
+	}
+	return data, err
 }
 
 // Delete removes one snapshot from the backup dir.

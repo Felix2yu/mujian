@@ -29,7 +29,7 @@
 |------|-----|
 | 服务器 | 只填域名（如 `mujian.example.com`），**不带** `https://` 和路径；系统会经 `/.well-known/caldav` 自动发现 |
 | 用户名 | 随意 |
-| 密码 | 访问令牌 `auth_token`（设置页「安全」处的令牌，即 `MJ_AUTH_TOKEN`） |
+| 密码 | 访问令牌 `auth_token`（设置页「安全」处的令牌，即 `MUJIAN_AUTH_TOKEN`（旧名 `MJ_AUTH_TOKEN` 仍兼容）） |
 
 未配置令牌（内网直通模式）时无需密码，用户名随意即可。CalDAV 需要 **HTTPS**——iOS 添加 CalDAV 账户基本要求 TLS，明文 http 会被拒绝。
 

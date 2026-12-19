@@ -14,7 +14,7 @@ AI 客户端 ──Streamable HTTP (JSON-RPC)──▶ https://<服务地址>/mc
 
 - 入口：`cmd/mujian/main.go` 的 `/mcp` 路由；实现在 `internal/mcp/`。
 
-- 鉴权：若设置了 `MJ_AUTH_TOKEN` 环境变量，所有 MCP 请求需要在 HTTP 头携带 `Authorization: Bearer <令牌>`。
+- 鉴权：若设置了 `MUJIAN_AUTH_TOKEN`（旧名 `MJ_AUTH_TOKEN` 仍兼容） 环境变量，所有 MCP 请求需要在 HTTP 头携带 `Authorization: Bearer <令牌>`。
 
 - 无鉴权（开发环境）：暴露面与 `/api` 一致，由反向代理（nginx）或内网边界保护。
 
@@ -77,7 +77,7 @@ cd <仓库根> && ./bin/mujian   # 之后 AI 客户端连接 http://<服务地�
 }
 ```
 
-如果服务配置了 `MJ_AUTH_TOKEN`，可在 Cherry Studio 自定义请求头中添加：
+如果服务配置了 `MUJIAN_AUTH_TOKEN`（旧名 `MJ_AUTH_TOKEN` 仍兼容），可在 Cherry Studio 自定义请求头中添加：
 
 ```
 Authorization: Bearer <你的令牌>

@@ -3778,7 +3778,7 @@ var textFields = map[string]bool{
 
 func (db *DB) GetAutocomplete(field string) ([]string, error) {
 	if !textFields[field] {
-		return nil, fmt.Errorf("invalid field: %s", field)
+		return nil, validationf("不支持的字段：%s", field)
 	}
 	rows, err := db.conn.Query("SELECT DISTINCT " + field + " FROM records WHERE deleted_at = 0 AND " + field + " != '' ORDER BY " + field)
 	if err != nil {
@@ -3815,7 +3815,7 @@ func (db *DB) GetAutocomplete(field string) ([]string, error) {
 
 func (db *DB) GetByField(field, value string) ([]models.Record, error) {
 	if !textFields[field] {
-		return nil, fmt.Errorf("invalid field: %s", field)
+		return nil, validationf("不支持的字段：%s", field)
 	}
 	rows, err := db.conn.Query(`SELECT `+recordColumns+` FROM records WHERE deleted_at = 0 AND `+field+` LIKE ? ORDER BY date DESC`, "%"+value+"%")
 	if err != nil {

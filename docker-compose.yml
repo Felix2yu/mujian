@@ -9,7 +9,7 @@ services:
       - TZ=Asia/Shanghai
       - PUID=1000
       - PGID=1000
-      - ALLOW_LOCAL_STORAGE=true
+      - MUJIAN_ALLOW_LOCAL_STORAGE=true
       # 外部备份工具（docker-db-auto-backup）经 docker exec 触发的自导出命令：
       # `/app/mujian backup` 用 VACUUM INTO 生成 SQLite 事务级一致快照，只写 stdout、
       # 不跑迁移。镜像里没有 USER 指令，但基镜烘入了 PUID/PGID，导出身份与数据属主

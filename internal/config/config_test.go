@@ -398,3 +398,21 @@ func TestGetEnvIntAndB2S(t *testing.T) {
 		t.Fatal("b2s mapping broken")
 	}
 }
+
+func TestLoadPrefixedEnvTakesPrecedence(t *testing.T) {
+	t.Setenv("MUJIAN_DB_PATH", "/tmp/prefixed.db")
+	t.Setenv("DB_PATH", "/tmp/legacy.db")
+	t.Setenv("MUJIAN_AUTH_TOKEN", "new-token")
+	t.Setenv("MJ_AUTH_TOKEN", "old-token")
+	t.Setenv("MUJIAN_HUOZHI_ENABLED", "true")
+	c := Load()
+	if c.DBPath != "/tmp/prefixed.db" {
+		t.Errorf("DBPath = %q, want /tmp/prefixed.db", c.DBPath)
+	}
+	if c.AuthToken != "new-token" {
+		t.Errorf("AuthToken = %q, want new-token", c.AuthToken)
+	}
+	if !c.HuozhiEnabled {
+		t.Error("HuozhiEnabled should be true from prefixed env")
+	}
+}

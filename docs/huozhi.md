@@ -20,7 +20,7 @@
 
 | 环境变量 | 对应设置 | 默认值 |
 |----------|----------|--------|
-| `HUOZHI_ENABLED` | 启用 | `false` |
+| `MUJIAN_HUOZHI_ENABLED` | 启用 | `false` |
 | `HUOZHI_DOMAIN` | 域名 | — |
 | `HUOZHI_API_KEY` | API Key | — |
 | `HUOZHI_BILL_PATH` | 账单路径 | `/bills/{id}` |

@@ -23,7 +23,7 @@ RUN apt-get update \
 ENV TZ=Asia/Shanghai \
     PUID=1000 \
     PGID=1000 \
-    ALLOW_LOCAL_STORAGE=true \
+    MUJIAN_ALLOW_LOCAL_STORAGE=true \
     APP_DATA_DIR=/app/data
 WORKDIR /app
 

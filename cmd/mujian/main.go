@@ -124,7 +124,7 @@ var compressibleTypes = []string{
 	"image/svg+xml",
 }
 
-// authMiddleware enforces the optional bearer token (MJ_AUTH_TOKEN env or
+// authMiddleware enforces the optional bearer token (MUJIAN_AUTH_TOKEN env or
 // settings.json "auth_token") on /api and /mcp. When no token is configured it
 // is a pass-through, preserving the intranet deployment mode. Exemptions:
 //   - GET /api/settings: the SPA fetches display settings (masked secrets)
@@ -476,7 +476,7 @@ func main() {
 
 	// MCP over Streamable HTTP：与 /api 同进程同库，供 AI 客户端远程调用
 	// （默认无鉴权，暴露面与 /api 一致，由反向代理/内网边界保护；配置
-	// MJ_AUTH_TOKEN 后与 /api 一样要求 Bearer token）。
+	// MUJIAN_AUTH_TOKEN 后与 /api 一样要求 Bearer token）。
 	r.Mount("/mcp", authMiddleware(cfg)(mujianmcp.New(database, backupMgr).HTTPHandler()))
 
 	// CalDAV（只读）：让 iOS/macOS 原生日历以账户方式同步演出事件。CalDAV
