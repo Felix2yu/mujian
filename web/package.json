@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "node scripts/build-sw.mjs && vite build",
+    "build": "vite build && node scripts/build-sw.mjs",
     "preview": "vite preview",
     "lint": "prettier --check . && eslint .",
     "lint:fix": "eslint . --fix",

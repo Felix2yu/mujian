@@ -1,6 +1,85 @@
-import { createHttpClient, defaultNormalize } from './http-client.ts';
+import { ApiError, createHttpClient, defaultNormalize } from './http-client.ts';
+import { enqueueMutation, parseQueueableMutation } from './offline-queue.js';
 
 const API_BASE = '';
+const OFFLINE_READ_MESSAGE = '当前处于离线状态，且没有可用的缓存数据';
+const OFFLINE_ACTION_MESSAGE = '当前处于离线状态，该操作需要联网后使用';
+
+function isOffline() {
+  try {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  } catch {
+    return false;
+  }
+}
+
+function offlineError(code, message) {
+  return new ApiError({ status: 0, code, message });
+}
+
+// 把传输层错误归一为可展示的中文提示：离线/超时/服务器不可达不再把浏览器
+// 原生英文消息（如 Safari 的 "Fetch is aborted" / "Load failed"）直接透传到界面。
+function normalizeError(err) {
+  if (!(err instanceof ApiError)) {
+    if (isOffline()) return offlineError('OFFLINE', OFFLINE_READ_MESSAGE);
+    if (err instanceof TypeError) {
+      return offlineError('NETWORK', '无法连接服务器，请检查网络后重试');
+    }
+    return err;
+  }
+  if (err.status !== 0) return err;
+  if (err.code === 'OFFLINE' || err.code === 'OFFLINE_WRITE') return err;
+  if (isOffline()) {
+    return new ApiError({
+      status: 0,
+      code: 'OFFLINE',
+      message: OFFLINE_READ_MESSAGE,
+      body: err.body
+    });
+  }
+  if (err.code === 'TIMEOUT') {
+    return new ApiError({
+      status: 0,
+      code: 'TIMEOUT',
+      message: '请求超时，请检查网络后重试',
+      body: err.body
+    });
+  }
+  if (err.code === 'ABORTED') return err;
+  return new ApiError({
+    status: 0,
+    code: 'NETWORK',
+    message: '无法连接服务器，请检查网络后重试',
+    body: err.body
+  });
+}
+
+// 不在离线队列支持范围内的写操作（批量、上传、档案维护等）仍直接拦下，
+// 避免离线时经历一次无意义的网络等待后失败。
+function assertOnlineForMutation(method) {
+  if ((method || 'GET').toUpperCase() !== 'GET' && isOffline()) {
+    throw offlineError('OFFLINE_WRITE', OFFLINE_ACTION_MESSAGE);
+  }
+}
+
+// 传输层失败（断网/超时/无响应）才允许把更新、删除等幂等写操作转入离线队列；
+// 服务端明确的 4xx/5xx 响应说明请求已送达，直接按失败展示。
+function isRetryableTransportError(err) {
+  return (
+    err instanceof ApiError &&
+    err.status === 0 &&
+    (err.code === 'NETWORK' || err.code === 'TIMEOUT' || err.code === 'OFFLINE')
+  );
+}
+
+function parseRequestBody(body) {
+  if (typeof body !== 'string') return body ?? null;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
 
 // Optional bearer token (set on the settings page, stored locally). When the
 // server enables MJ_AUTH_TOKEN, every API request must carry it; calendar
@@ -29,17 +108,26 @@ function markUnauthorized() {
 }
 
 // 供令牌门校验输入：用给定令牌探测一个需要鉴权的轻量接口。
-export async function verifyAuthToken(token) {
-  if (!token) return false;
+// 返回三态：ok=令牌有效；auth=服务端明确 401（令牌不对）；network=网络/服务异常。
+// 区分 network 让离线启动时不会因为拿不到响应而把已保存令牌的用户挡在门外。
+export async function probeAuthToken(token) {
+  if (!token) return 'auth';
   try {
     const res = await fetch(`${API_BASE}/api/stats`, {
       credentials: 'same-origin',
-      headers: { 'X-Auth-Token': token }
+      headers: { 'X-Auth-Token': token },
+      signal: AbortSignal.timeout(5000)
     });
-    return res.ok;
+    if (res.ok) return 'ok';
+    if (res.status === 401) return 'auth';
+    return 'network';
   } catch (e) {
-    return false;
+    return 'network';
   }
+}
+
+export async function verifyAuthToken(token) {
+  return (await probeAuthToken(token)) === 'ok';
 }
 
 const httpClient = createHttpClient({
@@ -58,27 +146,68 @@ const httpClient = createHttpClient({
 });
 
 async function request(path, options = {}) {
-  const { headers, timeoutMs = 15000, ...init } = options;
-  return httpClient.request(path, {
-    ...init,
-    timeoutMs,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      ...(headers || {})
+  const { headers, timeoutMs = 15000, method = 'GET', ...init } = options;
+  const upper = String(method || 'GET').toUpperCase();
+  const queueable = upper !== 'GET' ? parseQueueableMutation(upper, path) : null;
+
+  // 离线时：可排队的记录写操作入本地队列并返回合成结果；其余写操作保持拦截。
+  if (upper !== 'GET' && isOffline()) {
+    if (queueable) {
+      return enqueueMutation({
+        ...queueable,
+        method: upper,
+        path,
+        body: parseRequestBody(options.body)
+      });
     }
-  });
+    throw offlineError('OFFLINE_WRITE', OFFLINE_ACTION_MESSAGE);
+  }
+
+  try {
+    return await httpClient.request(path, {
+      ...init,
+      method,
+      timeoutMs,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...(headers || {})
+      }
+    });
+  } catch (err) {
+    const normalized = normalizeError(err);
+    // 断网/无响应时：更新与删除（幂等）以及明确的连接失败新建转入离线队列；
+    // 创建请求超时不入队，避免请求已到达服务端时重放产生重复记录。
+    const canQueue =
+      queueable &&
+      isRetryableTransportError(normalized) &&
+      (queueable.kind !== 'create' || normalized.code !== 'TIMEOUT');
+    if (canQueue) {
+      return enqueueMutation({
+        ...queueable,
+        method: upper,
+        path,
+        body: parseRequestBody(options.body)
+      });
+    }
+    throw normalized;
+  }
 }
 
 // multipart 不能手设 Content-Type：浏览器需要自动写入 boundary。
 // 导入/上传可能处理大文件，显式关闭标准客户端的 15s 超时。
-function formRequest(path, form) {
-  return httpClient.request(path, {
-    method: 'POST',
-    body: form,
-    headers: authHeaders(),
-    timeoutMs: 0
-  });
+async function formRequest(path, form) {
+  assertOnlineForMutation('POST');
+  try {
+    return await httpClient.request(path, {
+      method: 'POST',
+      body: form,
+      headers: authHeaders(),
+      timeoutMs: 0
+    });
+  } catch (err) {
+    throw normalizeError(err);
+  }
 }
 
 // Stream a request whose body is newline-delimited JSON (NDJSON). Each line is
@@ -89,12 +218,18 @@ function formRequest(path, form) {
 // operations that use it (e.g. batch AVIF conversion) can legitimately run for
 // minutes; the server flushes progress lines to keep the connection alive.
 export async function streamRequest(path, options = {}, onLine) {
+  assertOnlineForMutation((options && options.method) || 'POST');
   const url = `${API_BASE}${path}`;
-  const res = await fetch(url, {
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
-    ...options
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(options.headers || {}) },
+      ...options
+    });
+  } catch (err) {
+    throw normalizeError(err);
+  }
   if (!res.ok) {
     if (res.status === 401) markUnauthorized();
     const err = await res.json().catch(() => ({ error: 'Request failed' }));

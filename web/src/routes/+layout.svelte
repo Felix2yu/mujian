@@ -2,7 +2,8 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { api, initStorageInfo, getAuthToken, verifyAuthToken } from '#lib/api.js';
+  import { api, initStorageInfo, getAuthToken, probeAuthToken } from '#lib/api.js';
+  import { flushOfflineQueue, getPendingCount } from '#lib/offline-queue.js';
   import { initTheme } from '#lib/stores.js';
   import { onMount } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -92,6 +93,46 @@
   let tokenInput = $state('');
   let authError = $state('');
   let verifying = $state(false);
+  // 网络在线状态：驱动全局离线提示条与离线写队列同步
+  let online = $state(true);
+  let pendingSync = $state(0);
+  let queueSyncing = $state(false);
+  let syncNotice = $state('');
+  let syncError = $state('');
+  let syncTimer = null;
+
+  function refreshPending() {
+    pendingSync = getPendingCount();
+  }
+
+  function onQueueChange(e) {
+    pendingSync = e?.detail?.pending ?? getPendingCount();
+    queueSyncing = !!e?.detail?.syncing;
+  }
+
+  function onQueueSynced(e) {
+    const n = e?.detail?.count || 0;
+    syncError = '';
+    if (!n) return;
+    syncNotice = `已同步 ${n} 条离线修改`;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      syncNotice = '';
+    }, 4000);
+  }
+
+  function onQueueFailed(e) {
+    const count = e?.detail?.count || 1;
+    const first = e?.detail?.messages?.[0] || '';
+    syncNotice = '';
+    syncError = `${count} 条离线修改同步失败${first ? `：${first}` : ''}`;
+  }
+
+  function notifySwAuthToken() {
+    if (!('serviceWorker' in navigator)) return;
+    const controller = navigator.serviceWorker.controller;
+    if (controller) controller.postMessage({ type: 'SET_AUTH_TOKEN', token: getAuthToken() });
+  }
 
   async function checkAuth() {
     try {
@@ -102,11 +143,19 @@
         return;
       }
       const saved = getAuthToken();
-      if (saved && (await verifyAuthToken(saved))) {
+      if (!saved) {
+        authState = 'locked';
+        return;
+      }
+      // 离线启动：信任本地已保存的令牌，允许查看已缓存数据；联网后再严格校验。
+      if (navigator.onLine === false) {
         authState = 'ok';
         return;
       }
-      authState = 'locked';
+      const probe = await probeAuthToken(saved);
+      // 服务端不可达（超时/断网）时不锁死应用，交给各页面按离线只读处理；
+      // 只有服务端明确返回 401 才弹出令牌门。
+      authState = probe === 'auth' ? 'locked' : 'ok';
     } catch (e) {
       // 探测失败（网络异常等）时不锁死应用，各页面自行展示错误。
       authState = 'ok';
@@ -122,7 +171,8 @@
     }
     verifying = true;
     authError = '';
-    if (await verifyAuthToken(t)) {
+    const probe = await probeAuthToken(t);
+    if (probe === 'ok') {
       try {
         localStorage.setItem('mujian:auth_token', t);
       } catch (err) {
@@ -130,8 +180,9 @@
       }
       tokenInput = '';
       authState = 'ok';
+      notifySwAuthToken();
     } else {
-      authError = '令牌不正确，或网络异常，请重试';
+      authError = probe === 'auth' ? '令牌不正确，请重试' : '令牌不正确，或网络异常，请重试';
     }
     verifying = false;
   }
@@ -145,36 +196,78 @@
   });
 
   onMount(() => {
+    const updateOnline = () => {
+      online = navigator.onLine !== false;
+      if (online) flushOfflineQueue();
+      else queueSyncing = false;
+    };
+    updateOnline();
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    window.addEventListener('mujian:offline-queue-change', onQueueChange);
+    window.addEventListener('mujian:offline-queue-synced', onQueueSynced);
+    window.addEventListener('mujian:offline-queue-failed', onQueueFailed);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+        flushOfflineQueue();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    refreshPending();
+    flushOfflineQueue();
+
     checkAuth();
     initTheme();
     initStorageInfo();
     reportWebVitals();
 
+    let onControllerChange = null;
     if (
       'serviceWorker' in navigator &&
       !/^localhost$|^127\.0\.0\.1$|^\[::1\]$/.test(location.hostname)
     ) {
-      navigator.serviceWorker.register('/sw.js').then((reg) => {
-        swReg = reg;
-        reg.addEventListener('updatefound', () => {
-          const installing = reg.installing;
-          installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              updateReady = true;
-            }
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          swReg = reg;
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            installing?.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                updateReady = true;
+              }
+            });
           });
-        });
-        // 打开页面时若已有一个等待中的新 SW（上一个标签页装好了），直接提示
-        if (reg.waiting && navigator.serviceWorker.controller) updateReady = true;
-      });
-      let reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloaded) {
-          reloaded = true;
-          location.reload();
-        }
-      });
+          // 打开页面时若已有一个等待中的新 SW（上一个标签页装好了），直接提示
+          if (reg.waiting && navigator.serviceWorker.controller) updateReady = true;
+        })
+        .catch(() => {});
+      navigator.serviceWorker.ready.then(notifySwAuthToken).catch(() => {});
+      onControllerChange = () => {
+        notifySwAuthToken();
+        // 首次安装时 clients.claim() 也会触发 controllerchange，此时不应刷新；
+        // 仅当页面原本已由旧 SW 控制（版本更新接管）时刷新一次。
+        if (!hadController || reloading) return;
+        reloading = true;
+        location.reload();
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
     }
+
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+      window.removeEventListener('mujian:offline-queue-change', onQueueChange);
+      window.removeEventListener('mujian:offline-queue-synced', onQueueSynced);
+      window.removeEventListener('mujian:offline-queue-failed', onQueueFailed);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearTimeout(syncTimer);
+      if (onControllerChange) {
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      }
+    };
   });
 
   function applyUpdate() {
@@ -348,6 +441,31 @@
       </button>
     </div>
   </header>
+
+  {#if !online}
+    <div class="offline-notice" role="status" aria-live="polite">
+      当前离线 · 可查看已缓存内容，新增、编辑、评分会先保存在本地，联网后自动提交
+    </div>
+  {:else if queueSyncing}
+    <div class="offline-notice pending-notice" role="status" aria-live="polite">
+      正在同步离线修改…
+    </div>
+  {:else if pendingSync > 0}
+    <div class="offline-notice pending-notice" role="status" aria-live="polite">
+      有 {pendingSync} 条离线修改待同步
+      <button type="button" class="notice-link" onclick={() => flushOfflineQueue()}>
+        立即同步
+      </button>
+    </div>
+  {:else if syncNotice}
+    <div class="offline-notice sync-ok" role="status" aria-live="polite">{syncNotice}</div>
+  {/if}
+  {#if syncError}
+    <div class="offline-notice sync-error" role="alert">
+      {syncError}
+      <button type="button" class="notice-link" onclick={() => (syncError = '')}>知道了</button>
+    </div>
+  {/if}
 
   {#if drawerOpen}
     <button
@@ -709,6 +827,44 @@
   .drawer-foot {
     padding: 10px 18px 0;
     text-align: center;
+  }
+
+  /* 离线与离线同步提示条 */
+  .offline-notice {
+    width: calc(100% - 40px);
+    max-width: 1080px;
+    margin: 10px auto 0;
+    padding: 8px 14px;
+    box-sizing: border-box;
+    border-radius: var(--radius);
+    background: var(--accent-softer);
+    color: var(--accent);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .offline-notice.pending-notice {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .offline-notice.sync-ok {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+  .offline-notice.sync-error {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .notice-link {
+    border: none;
+    background: none;
+    padding: 0 2px;
+    margin-left: 4px;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .content {

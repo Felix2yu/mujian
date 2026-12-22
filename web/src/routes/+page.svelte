@@ -658,8 +658,19 @@
     load().then(autoJumpOnLoad);
   });
 
+  // 离线写操作入队 / 同步完成后刷新列表，反映本地乐观修改或服务端最终结果
+  function onQueueRefresh() {
+    if (urlReady) load();
+  }
+  onMount(() => {
+    window.addEventListener('mujian:offline-queue-change', onQueueRefresh);
+    window.addEventListener('mujian:offline-queue-synced', onQueueRefresh);
+  });
+
   // 组件销毁时清理观察器与防抖/提示定时器，避免残留监听。
   onDestroy(() => {
+    window.removeEventListener('mujian:offline-queue-change', onQueueRefresh);
+    window.removeEventListener('mujian:offline-queue-synced', onQueueRefresh);
     if (sentinelObserver) {
       sentinelObserver.disconnect();
       sentinelObserver = null;

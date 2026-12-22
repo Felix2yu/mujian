@@ -102,6 +102,9 @@
     {#if record.rating}
       <span class="rate-badge">★ {record.rating}</span>
     {/if}
+    {#if record.__offlinePending}
+      <span class="sync-badge">待同步</span>
+    {/if}
     {#if selectionMode}
       <span class="record-check" class:checked={selected} aria-hidden="true">
         {#if selected}✓{/if}
@@ -109,7 +112,7 @@
     {/if}
   </div>
   <div class="info">
-    {#if selectionMode}
+    {#if selectionMode || record.__offlinePending}
       <div class="title" title={record.name}>{title}</div>
     {:else}
       <div class="title" title={record.name}>
@@ -233,6 +236,19 @@
     color: var(--gold);
     font-size: 11px;
     font-weight: 700;
+  }
+  .sync-badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(20, 17, 15, 0.72);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
   }
   /* 批量选择框：嵌入封面右下角，避开左上角标(剧种)与右上角标(评分) */
   .record-check {

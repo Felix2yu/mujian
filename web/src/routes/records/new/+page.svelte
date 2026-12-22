@@ -14,6 +14,11 @@
   async function onSubmit(payload) {
     try {
       const rec = await api.createRecord(payload);
+      // 离线新建：记录已入本地队列并乐观写入列表缓存，暂时没有服务端 id，返回首页查看
+      if (rec?.__offlineQueued) {
+        goto(resolve('/'));
+        return;
+      }
       goto(resolve(`/records/${rec.id}`));
     } catch (e) {
       error = e.message;

@@ -35,11 +35,13 @@
   let hoverRating = $state(0);
   let ratingBusy = $state(false);
   let ratingSaved = $state(false);
+  let ratingQueued = $state(false);
   let ratingError = $state('');
 
   // 详情页快捷切换演出状态：点击状态即即时保存到后端，无需进入编辑页
   let statusBusy = $state(false);
   let statusSaved = $state(false);
+  let statusQueued = $state(false);
   let statusError = $state('');
 
   // 封面灯箱：点击放大查看（灯箱使用原图）
@@ -300,10 +302,12 @@
     hoverRating = 0;
     ratingBusy = true;
     ratingSaved = false;
+    ratingQueued = false;
     ratingError = '';
     try {
       const updated = await api.updateRecord(id, { ...rec, rating: next });
       rec = updated; // 以服务端返回为准
+      ratingQueued = !!updated?.__offlineQueued;
       if (next > 0) {
         ratingSaved = true;
         setTimeout(() => {
@@ -326,10 +330,12 @@
     rec.active_status = s; // 乐观更新：状态药丸即时切换
     statusBusy = true;
     statusSaved = false;
+    statusQueued = false;
     statusError = '';
     try {
       const updated = await api.updateRecord(id, { ...rec, active_status: s });
       rec = updated; // 以服务端返回为准
+      statusQueued = !!updated?.__offlineQueued;
       statusSaved = true;
       setTimeout(() => {
         statusSaved = false;
@@ -350,13 +356,24 @@
     lightboxSrc = '';
     hoverRating = 0;
     ratingSaved = false;
+    ratingQueued = false;
     ratingError = '';
     statusSaved = false;
+    statusQueued = false;
     statusError = '';
     photoBusy = '';
     bills = null;
     billsOpen = false;
     load();
+  });
+
+  // 离线队列同步完成后刷新详情，展示服务端最终状态
+  $effect(() => {
+    const onSynced = () => {
+      if (rec && !String(rec.id).startsWith('-')) load();
+    };
+    window.addEventListener('mujian:offline-queue-synced', onSynced);
+    return () => window.removeEventListener('mujian:offline-queue-synced', onSynced);
   });
 </script>
 
@@ -450,7 +467,9 @@
               </button>
             {/each}
             <span class="rate-text tiny">{rec.rating ? `${rec.rating} 分` : '未评分'}</span>
-            {#if ratingSaved}<span class="rate-saved tiny">✓ 已保存</span>{/if}
+            {#if ratingSaved}<span class="rate-saved tiny">
+                ✓ {ratingQueued ? '已暂存，联网后提交' : '已保存'}
+              </span>{/if}
             {#if ratingError}<span class="rate-err tiny">⚠ {ratingError}</span>{/if}
           </div>
         </div>
@@ -467,7 +486,9 @@
                 onclick={() => setStatus(s)}
               />
             {/each}
-            {#if statusSaved}<span class="status-saved tiny">✓ 已保存</span>{/if}
+            {#if statusSaved}<span class="status-saved tiny">
+                ✓ {statusQueued ? '已暂存，联网后提交' : '已保存'}
+              </span>{/if}
             {#if statusError}<span class="status-err tiny">⚠ {statusError}</span>{/if}
           </div>
         </div>
