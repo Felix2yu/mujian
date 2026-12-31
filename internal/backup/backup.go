@@ -7,6 +7,7 @@ package backup
 import (
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -54,8 +55,8 @@ type Manager struct {
 	// exportJSON / exportZip produce the export-style payloads for the "json"
 	// and "zip" backup formats; wired by the handlers package (they reuse the
 	// download endpoint builders). db format does not use them.
-	exportJSON func() ([]byte, error)
-	exportZip  func() ([]byte, error)
+	exportJSON func(io.Writer) error
+	exportZip  func(io.Writer) error
 
 	// remote uploads the snapshot to S3 (backups/ prefix) when BackupRemote is
 	// enabled; nil means remote push is unavailable.
@@ -103,7 +104,7 @@ func (m *Manager) Stop() {
 }
 
 // SetExporter wires the JSON / ZIP payload builders (see Manager.exportJSON).
-func (m *Manager) SetExporter(jsonFn, zipFn func() ([]byte, error)) {
+func (m *Manager) SetExporter(jsonFn, zipFn func(io.Writer) error) {
 	m.exportJSON = jsonFn
 	m.exportZip = zipFn
 }
@@ -433,29 +434,20 @@ func (m *Manager) runLocked() (string, error) {
 		m.lastErr = "unknown backup format: " + format
 		return "", fmt.Errorf("unknown backup format: %s", format)
 	}
-	var payload []byte
-	if format == "json" {
+	var exporter func(io.Writer) error
+	switch format {
+	case "json":
 		if m.exportJSON == nil {
 			m.lastErr = "json exporter not configured"
 			return "", fmt.Errorf("json exporter not configured")
 		}
-		b, err := m.exportJSON()
-		if err != nil {
-			m.lastErr = err.Error()
-			return "", err
-		}
-		payload = b
-	} else if format == "zip" {
+		exporter = m.exportJSON
+	case "zip":
 		if m.exportZip == nil {
 			m.lastErr = "zip exporter not configured"
 			return "", fmt.Errorf("zip exporter not configured")
 		}
-		b, err := m.exportZip()
-		if err != nil {
-			m.lastErr = err.Error()
-			return "", err
-		}
-		payload = b
+		exporter = m.exportZip
 	}
 
 	// 写临时文件再原子重命名，半成品快照永远不可见；同一秒内多次备份时
@@ -472,10 +464,22 @@ func (m *Manager) runLocked() (string, error) {
 	tmp := filepath.Join(m.dir, name+".tmp")
 	final := filepath.Join(m.dir, name)
 
-	if payload != nil {
-		if err := os.WriteFile(tmp, payload, 0644); err != nil {
+	if exporter != nil {
+		// json / zip 快照：导出器直接流式写入临时文件，不再整包驻留内存。
+		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+		if err != nil {
 			m.lastErr = err.Error()
+			return "", fmt.Errorf("write backup: %w", err)
+		}
+		if err := exporter(f); err != nil {
+			f.Close()
 			os.Remove(tmp)
+			m.lastErr = err.Error()
+			return "", err
+		}
+		if err := f.Close(); err != nil {
+			os.Remove(tmp)
+			m.lastErr = err.Error()
 			return "", fmt.Errorf("write backup: %w", err)
 		}
 	} else {
@@ -515,7 +519,7 @@ func (m *Manager) runLocked() (string, error) {
 
 	// db 快照之后把 WAL 收缩进主文件：磁盘上的 .db 从此自洽，
 	// 即使进程随后崩溃，快照对应的恢复流程也不依赖 WAL。
-	if payload == nil {
+	if exporter == nil {
 		if err := m.db.Checkpoint(); err != nil {
 			slog.Warn("wal checkpoint after backup", "err", err)
 		}

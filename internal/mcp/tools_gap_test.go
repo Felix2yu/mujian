@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"path/filepath"
 	"testing"
 	"time"
@@ -22,12 +23,12 @@ func newBackupTestServer(t *testing.T) *Server {
 	s := newTestServer(t)
 	cfg := &config.Config{BackupFormat: "json"}
 	s.backup = backup.New(s.db, filepath.Join(t.TempDir(), "backups"), cfg)
-	s.backup.SetExporter(func() ([]byte, error) {
+	s.backup.SetExporter(func(w io.Writer) error {
 		data, err := s.db.Export()
 		if err != nil {
-			return nil, err
+			return err
 		}
-		return json.Marshal(data)
+		return json.NewEncoder(w).Encode(data)
 	}, nil)
 	return s
 }

@@ -14,6 +14,7 @@ import (
 	"mujian/internal/models"
 	"mujian/internal/storage"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -135,17 +136,31 @@ func (h *Handler) importJSON(w http.ResponseWriter, file io.Reader, dryRun bool)
 // (JI_LU_XIAN_CHANG.android, raw-deflate/zlib JSON; or data.json), imports the
 // records, and decodes/copies cover files into <UploadDir>/covers/.
 func (h *Handler) importZIP(w http.ResponseWriter, file io.Reader, dryRun bool) {
-	raw, err := io.ReadAll(file)
+	// 落盘到临时文件再 zip.OpenReader：不再把整个压缩包（可达数百 MB）
+	// 读入内存；zip 目录解析只依赖 ReadAt/Size，不会保留压缩数据本身。
+	tmp, err := os.CreateTemp("", "mujian-import-*.zip")
 	if err != nil {
 		jsonInternalErr(w, err)
 		return
 	}
-	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := io.Copy(tmp, file); err != nil {
+		tmp.Close()
+		jsonInternalErr(w, err)
+		return
+	}
+	if err := tmp.Close(); err != nil {
+		jsonInternalErr(w, err)
+		return
+	}
+	zr, err := zip.OpenReader(tmpName)
 	if err != nil {
 		jsonErr(w, 400, "压缩包损坏或不是有效的 zip 文件")
 		return
 	}
-	h.importZipArchive(w, zr, dryRun)
+	defer zr.Close()
+	h.importZipArchive(w, &zr.Reader, dryRun)
 }
 
 // importZipArchive detects the data file inside zr (记录现场 or converted
@@ -233,34 +248,43 @@ func readZipJSON(f *zip.File, out *models.ExportData) error {
 }
 
 // readDecompressedJSON inflates JI_LU_XIAN_CHANG.android. 记录现场 uses a raw
-// deflate stream ("raw-inflate"), so we try flate first, then zlib.
+// deflate stream ("raw-inflate"), so we try flate first, then zlib. 两种格式都
+// 按流解码：解压读器直接接到 JSON decoder，不再先整读压缩数据、再整份解压
+// 到内存校验，最后再反序列化（原先同时存在三份数据）。
 func readDecompressedJSON(f *zip.File, out *models.ExportData) error {
+	var lastErr error
+	for _, raw := range []bool{true, false} {
+		parsed, err := readInflatedJSON(f, raw)
+		if err == nil {
+			*out = *parsed
+			return nil
+		}
+		lastErr = err
+	}
+	return fmt.Errorf("inflate failed: %w", lastErr)
+}
+
+// readInflatedJSON opens f and decodes its inflate(zlib) stream as export JSON.
+func readInflatedJSON(f *zip.File, raw bool) (*models.ExportData, error) {
 	rc, err := f.Open()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rc.Close()
-	compressed, err := io.ReadAll(rc)
-	if err != nil {
-		return err
-	}
-
-	data, err := inflate(compressed, true)
-	if err != nil || !json.Valid(data) {
-		data, err = inflate(compressed, false)
+	var r io.Reader
+	if raw {
+		fr := flate.NewReader(rc)
+		defer fr.Close()
+		r = fr
+	} else {
+		zr, err := zlib.NewReader(rc)
 		if err != nil {
-			return fmt.Errorf("inflate failed: %w", err)
+			return nil, err
 		}
+		defer zr.Close()
+		r = zr
 	}
-	if !json.Valid(data) {
-		return fmt.Errorf("decompressed content is not valid JSON")
-	}
-	parsed, err := parseImport(data)
-	if err != nil {
-		return err
-	}
-	*out = *parsed
-	return nil
+	return parseImportReader(r)
 }
 
 // importBundle captures both the mujian export layout (records/categories) and
@@ -280,9 +304,20 @@ func parseImport(raw []byte) (*models.ExportData, error) {
 	if !json.Valid(raw) {
 		return nil, fmt.Errorf("invalid JSON")
 	}
+	return parseImportReader(bytes.NewReader(raw))
+}
+
+// parseImportReader is parseImport over a stream, so large exports can be
+// decoded directly from a decompressing reader without a full raw copy.
+func parseImportReader(r io.Reader) (*models.ExportData, error) {
 	var b importBundle
-	if err := json.Unmarshal(raw, &b); err != nil {
+	dec := json.NewDecoder(r)
+	if err := dec.Decode(&b); err != nil {
 		return nil, err
+	}
+	// 与原 json.Valid 一致：拒绝 JSON 值之后的多余数据。
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("invalid JSON: trailing data")
 	}
 	res := &models.ExportData{
 		Source:       b.Source,
@@ -320,21 +355,6 @@ func parseImport(raw []byte) (*models.ExportData, error) {
 		}
 	}
 	return res, nil
-}
-
-func inflate(b []byte, raw bool) ([]byte, error) {
-	var r io.ReadCloser
-	if raw {
-		r = flate.NewReader(bytes.NewReader(b))
-	} else {
-		zr, err := zlib.NewReader(bytes.NewReader(b))
-		if err != nil {
-			return nil, err
-		}
-		r = zr
-	}
-	defer r.Close()
-	return io.ReadAll(r)
 }
 
 // ---------- covers ----------
@@ -495,14 +515,22 @@ func (h *Handler) processCoversInBackground(keys []string, format string) {
 // binary files (converted exports) and base64-encoded files (the original
 // JI_LU_XIAN_CHANG covers/).
 func materializeCover(f *zip.File) ([]byte, string, error) {
+	// 单张封面读取上限：异常/恶意压缩包里的超大条目不应整读进内存。
+	const maxCoverBytes = 32 << 20
+	if f.UncompressedSize64 > maxCoverBytes {
+		return nil, "", fmt.Errorf("cover entry too large: %d bytes", f.UncompressedSize64)
+	}
 	rc, err := f.Open()
 	if err != nil {
 		return nil, "", err
 	}
 	defer rc.Close()
-	b, err := io.ReadAll(rc)
+	b, err := io.ReadAll(io.LimitReader(rc, maxCoverBytes+1))
 	if err != nil {
 		return nil, "", err
+	}
+	if len(b) > maxCoverBytes {
+		return nil, "", fmt.Errorf("cover entry exceeds %d bytes", maxCoverBytes)
 	}
 
 	if ext, ok := magic(b); ok {

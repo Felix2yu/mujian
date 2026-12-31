@@ -3,6 +3,7 @@ package backup
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,7 +25,7 @@ func newFailingRemoteManager(t *testing.T, intervalHours, keep int) (*Manager, *
 		BackupRemote:        true,
 	}
 	m := New(fakeVac{}, bdir, cfg)
-	m.SetExporter(func() ([]byte, error) { return []byte(`{"records":[]}`), nil }, nil)
+	m.SetExporter(func(w io.Writer) error { _, err := io.WriteString(w, `{"records":[]}`); return err }, nil)
 	p := &capturePusher{err: fmt.Errorf("simulated s3 failure")}
 	m.SetRemotePusher(p.push)
 	return m, p, bdir
@@ -93,7 +94,7 @@ func TestDailyQuotaCapsRunawayWrites(t *testing.T) {
 		BackupFormat:        "json",
 	}
 	m := New(fakeVac{}, bdir, cfg)
-	m.SetExporter(func() ([]byte, error) { return []byte(`{"records":[]}`), nil }, nil)
+	m.SetExporter(func(w io.Writer) error { _, err := io.WriteString(w, `{"records":[]}`); return err }, nil)
 
 	limit := dailyBackupLimit(cfg)
 	var quotaErr error
@@ -233,7 +234,7 @@ func TestRunNowRecoversFromPanic(t *testing.T) {
 		BackupRemote:        true,
 	}
 	m := New(fakeVac{}, bdir, cfg)
-	m.SetExporter(func() ([]byte, error) { return []byte(`{"records":[]}`), nil }, nil)
+	m.SetExporter(func(w io.Writer) error { _, err := io.WriteString(w, `{"records":[]}`); return err }, nil)
 	m.SetRemotePusher(func(key string, data []byte) error { panic("simulated pusher panic") })
 
 	if _, err := m.RunNow(); err == nil {

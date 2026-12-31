@@ -111,6 +111,17 @@ const aiSystemPrompt = `你是一个演出信息提取助手。用户会提供�
 - lng: 经度数字，已知才给
 只返回 JSON。`
 
+// aiLLMHTTPClient / aiPageHTTPClient 为包级共享客户端：每次调用新建
+// http.Client 会各自持有独立的连接池，旧连接池只能等 GC 回收，长期运行会
+// 累积 idle 连接。两者超时不同（LLM 长、抓网页短），故分开两个客户端。
+var (
+	aiLLMHTTPClient  = &http.Client{Timeout: 60 * time.Second}
+	aiPageHTTPClient = &http.Client{Timeout: 15 * time.Second}
+)
+
+// maxAIResponseBytes 限制单次 AI 响应体读取上限，避免异常响应拖垮内存。
+const maxAIResponseBytes = 8 << 20
+
 // callLLM posts to the configured OpenAI-compatible /chat/completions endpoint
 // and returns the model's JSON content parsed into a generic map.
 func callLLM(ai config.AISettings, text string) (map[string]interface{}, error) {
@@ -135,14 +146,16 @@ func callLLM(ai config.AISettings, text string) (map[string]interface{}, error) 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+ai.APIKey)
 
-	client := &http.Client{Timeout: 60 * time.Second}
-	resp, err := client.Do(req)
+	resp, err := aiLLMHTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("请求 AI 服务失败：%w", err)
 	}
 	defer resp.Body.Close()
 
-	raw, _ := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxAIResponseBytes))
+	if err != nil {
+		return nil, fmt.Errorf("读取 AI 响应失败：%w", err)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("AI 服务返回 %d：%s", resp.StatusCode, truncateStr(string(raw), 300))
 	}
@@ -222,7 +235,7 @@ func fetchPageText(rawURL string) (string, string, error) {
 		return "", "", fmt.Errorf("不允许访问内网地址")
 	}
 
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := aiPageHTTPClient
 	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
 	if err != nil {
 		return "", "", err

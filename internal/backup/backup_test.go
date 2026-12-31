@@ -2,6 +2,7 @@ package backup
 
 import (
 	"database/sql"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -175,8 +176,8 @@ func TestDisabledIntervalDoesNotRun(t *testing.T) {
 func TestExportFormats(t *testing.T) {
 	m, _, bdir := newManager(t, 0, 3)
 	m.SetExporter(
-		func() ([]byte, error) { return []byte(`{"records":[1,2,3]}`), nil },
-		func() ([]byte, error) { return []byte("PK-fake-zip"), nil },
+		func(w io.Writer) error { _, err := io.WriteString(w, `{"records":[1,2,3]}`); return err },
+		func(w io.Writer) error { _, err := io.WriteString(w, "PK-fake-zip"); return err },
 	)
 
 	m.cfg = &config.Config{BackupFormat: "json", BackupKeep: 3}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"mujian/internal/backup"
 	"mujian/internal/config"
@@ -52,7 +53,7 @@ func New(database *db.DB, cfg *config.Config, st storage.Storage, bm *backup.Man
 	// 自动备份的 JSON/ZIP 两种格式复用导出端点的构建逻辑；数据库快照格式
 	// 由 backup.Manager 自己执行 VACUUM INTO，无需导出器。
 	if bm != nil {
-		bm.SetExporter(h.exportDataJSON, h.exportZipBytes)
+		bm.SetExporter(h.writeExportJSON, h.writeExportZIP)
 	}
 	return h
 }
@@ -1518,7 +1519,11 @@ func (h *Handler) getTimeConflicts(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) getICS(w http.ResponseWriter, r *http.Request) {
 	// Calendar subscription must contain every record: bypass the row caps.
-	recs, err := h.db.ListRecordsContext(r.Context(), db.RecordFilter{NoLimit: true})
+	// 只取日历发布的状态，过滤下沉到 SQL，避免把已取消/未赴约的记录也载入内存。
+	recs, err := h.db.ListRecordsContext(r.Context(), db.RecordFilter{
+		Statuses: ics.StatusCalendar,
+		NoLimit:  true,
+	})
 	if err != nil {
 		jsonInternalErr(w, err)
 		return
@@ -1880,63 +1885,60 @@ func (h *Handler) exportRecords(w http.ResponseWriter, r *http.Request) {
 		h.exportZIP(w, r)
 		return
 	}
-	b, err := h.exportDataJSON()
-	if err != nil {
-		jsonInternalErr(w, err)
-		return
-	}
 	filename := fmt.Sprintf("mujian_export_%s.json", time.Now().Format("20060102"))
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
-	w.Write(b)
+	if err := h.writeExportJSON(w); err != nil {
+		jsonInternalErr(w, err)
+	}
 }
 
-// exportDataJSON renders the full export payload (records + categories +
+// writeExportJSON streams the full export payload (records + categories +
 // meta) as indented JSON. Shared by the download endpoint and the auto-backup
-// exporter.
-func (h *Handler) exportDataJSON() ([]byte, error) {
+// exporter, so neither keeps the whole payload in memory.
+func (h *Handler) writeExportJSON(w io.Writer) error {
 	data, err := h.db.Export()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return json.MarshalIndent(data, "", "  ")
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(data)
 }
 
 // exportZIP downloads the converted-format archive: data.json + binary
 // covers/ (read from the uploads dir), ready to be re-imported directly.
 func (h *Handler) exportZIP(w http.ResponseWriter, r *http.Request) {
-	b, err := h.exportZipBytes()
-	if err != nil {
-		jsonInternalErr(w, err)
-		return
-	}
 	filename := fmt.Sprintf("mujian_export_%s.zip", time.Now().Format("20060102"))
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
-	w.Write(b)
+	if err := h.writeExportZIP(w); err != nil {
+		jsonInternalErr(w, err)
+	}
 }
 
-// exportZipBytes builds the data.json + covers/ archive in memory. Shared by
-// the download endpoint and the auto-backup exporter.
-func (h *Handler) exportZipBytes() ([]byte, error) {
+// writeExportZIP streams the data.json + covers/ archive into w. Shared by
+// the download endpoint and the auto-backup exporter, so covers are copied
+// straight from disk into the zip entry instead of buffered whole.
+func (h *Handler) writeExportZIP(w io.Writer) error {
 	data, err := h.db.Export()
 	if err != nil {
-		return nil, err
-	}
-	jsonBytes, err := json.MarshalIndent(data, "", "  ")
-	if err != nil {
-		return nil, err
+		return err
 	}
 
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	if err := writeZipEntryBytes(zw, "data.json", jsonBytes); err != nil {
-		return nil, fmt.Errorf("failed to write data.json: %w", err)
+	zw := zip.NewWriter(w)
+	entry, err := zw.Create("data.json")
+	if err != nil {
+		return fmt.Errorf("failed to write data.json: %w", err)
+	}
+	enc := json.NewEncoder(entry)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(data); err != nil {
+		return fmt.Errorf("failed to write data.json: %w", err)
 	}
 
 	uploadRoot := filepath.Clean(h.cfg.UploadDir)
 	seen := map[string]bool{}
-	covers := 0
 	for _, rec := range data.Records {
 		if rec.CoverFile == "" {
 			continue
@@ -1949,29 +1951,26 @@ func (h *Handler) exportZipBytes() ([]byte, error) {
 		if path != uploadRoot && !strings.HasPrefix(path, uploadRoot+string(filepath.Separator)) {
 			continue // path traversal guard
 		}
-		b, err := os.ReadFile(path)
+		src, err := os.Open(path)
 		if err != nil {
 			continue
 		}
-		if err := writeZipEntryBytes(zw, "covers/"+name, b); err != nil {
-			return nil, fmt.Errorf("failed to write cover: %w", err)
+		dst, err := zw.Create("covers/" + name)
+		if err != nil {
+			src.Close()
+			return fmt.Errorf("failed to write cover: %w", err)
 		}
+		if _, err := io.Copy(dst, src); err != nil {
+			src.Close()
+			return fmt.Errorf("failed to write cover: %w", err)
+		}
+		src.Close()
 		seen[name] = true
-		covers++
 	}
 	if err := zw.Close(); err != nil {
-		return nil, fmt.Errorf("failed to finalize zip: %w", err)
+		return fmt.Errorf("failed to finalize zip: %w", err)
 	}
-	return buf.Bytes(), nil
-}
-
-func writeZipEntryBytes(zw *zip.Writer, name string, data []byte) error {
-	f, err := zw.Create(name)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	return err
+	return nil
 }
 
 func (h *Handler) backupRestore(w http.ResponseWriter, r *http.Request) {

@@ -363,7 +363,11 @@ func vtodoStatusCompleted(cal *ical.Calendar) bool {
 // ics.FilterByStatus drops everything else so excluded performances never reach
 // the calendar or reminder list.
 func (b *Backend) loadRecords(ctx context.Context, allowed []int) ([]models.Record, map[string]string, error) {
-	recs, err := b.DB.ListRecordsContext(ctx, db.RecordFilter{NoLimit: true})
+	// 状态过滤下沉到 SQL，只载入该集合发布的状态，减少全量加载后的内存占用。
+	recs, err := b.DB.ListRecordsContext(ctx, db.RecordFilter{
+		Statuses: allowed,
+		NoLimit:  true,
+	})
 	if err != nil {
 		return nil, nil, webdav.NewHTTPError(503, fmt.Errorf("caldav: database temporarily unavailable: %w", err))
 	}
