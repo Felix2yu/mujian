@@ -2331,15 +2331,24 @@ func TestCountRecordsBranches(t *testing.T) {
 	_, _ = db.conn.Exec("INSERT OR IGNORE INTO zhezis (id, name, drama_id) VALUES ('z-1', '惊梦', 'd-1'), ('z-2', '寻梦', 'd-1')")
 	_, _ = db.conn.Exec("INSERT OR IGNORE INTO artists (id, name) VALUES ('a-1', '张军'), ('a-2', '王芳')")
 
-	// 6 条记录，覆盖不同组合
+	// 6 条记录，覆盖不同组合。
+	// 其余月份以当月 1 号为基准回退，避免 AddDate 在月末归一化
+	// （如 3/31 AddDate(0,-1,0) 得到 3/3），把「上月」记录落回本月，
+	// 导致按月统计断言在月末失败。
 	now := time.Now()
+	monthBase := time.Date(now.Year(), now.Month(), 1, now.Hour(), now.Minute(), 0, 0, now.Location())
+	m1 := monthBase.AddDate(0, -1, 0)
+	m2 := monthBase.AddDate(0, -2, 0)
+	m3 := monthBase.AddDate(0, -3, 0)
+	m4 := monthBase.AddDate(0, -4, 0)
+	m5 := monthBase.AddDate(0, -5, 0)
 	recs := []models.Record{
 		{ID: "c1", Name: "牡丹亭", City: "上海", Channel: "大麦", Company: "上昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-1"}, ZheziIDs: []string{"z-1"}, ArtistIDs: []string{"a-1"}, ArtistNames: []string{"张军"}, Date: now.Unix(), DateText: now.Format("2006-01-02 15:04")},
-		{ID: "c2", Name: "牡丹亭", City: "北京", Channel: "现场", Company: "上昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-1"}, ZheziIDs: []string{"z-2"}, ArtistIDs: []string{"a-2"}, ArtistNames: []string{"王芳"}, Date: now.AddDate(0, -1, 0).Unix(), DateText: now.AddDate(0, -1, 0).Format("2006-01-02 15:04")},
-		{ID: "c3", Name: "长生殿", City: "上海", Channel: "大麦", Company: "苏昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-2"}, ArtistIDs: []string{"a-1"}, ArtistNames: []string{"张军"}, Date: now.AddDate(0, -2, 0).Unix(), DateText: now.AddDate(0, -2, 0).Format("2006-01-02 15:04")},
-		{ID: "c4", Name: "长生殿", City: "杭州", Channel: "微店", Company: "苏昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-2"}, ArtistIDs: []string{"a-2"}, ArtistNames: []string{"王芳"}, Date: now.AddDate(0, -3, 0).Unix(), DateText: now.AddDate(0, -3, 0).Format("2006-01-02 15:04")},
-		{ID: "c5", Name: "京剧白蛇传", City: "北京", Channel: "大麦", Company: "京昆", CategoryName: "京剧", ActiveStatus: 1, Date: now.AddDate(0, -4, 0).Unix(), DateText: now.AddDate(0, -4, 0).Format("2006-01-02 15:04")},
-		{ID: "c6", Name: "越剧红楼梦", City: "上海", Channel: "现场", Company: "越剧院", CategoryName: "越剧", ActiveStatus: 1, Date: now.AddDate(0, -5, 0).Unix(), DateText: now.AddDate(0, -5, 0).Format("2006-01-02 15:04")},
+		{ID: "c2", Name: "牡丹亭", City: "北京", Channel: "现场", Company: "上昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-1"}, ZheziIDs: []string{"z-2"}, ArtistIDs: []string{"a-2"}, ArtistNames: []string{"王芳"}, Date: m1.Unix(), DateText: m1.Format("2006-01-02 15:04")},
+		{ID: "c3", Name: "长生殿", City: "上海", Channel: "大麦", Company: "苏昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-2"}, ArtistIDs: []string{"a-1"}, ArtistNames: []string{"张军"}, Date: m2.Unix(), DateText: m2.Format("2006-01-02 15:04")},
+		{ID: "c4", Name: "长生殿", City: "杭州", Channel: "微店", Company: "苏昆", CategoryName: "昆曲", ActiveStatus: 1, DramaIDs: []string{"d-2"}, ArtistIDs: []string{"a-2"}, ArtistNames: []string{"王芳"}, Date: m3.Unix(), DateText: m3.Format("2006-01-02 15:04")},
+		{ID: "c5", Name: "京剧白蛇传", City: "北京", Channel: "大麦", Company: "京昆", CategoryName: "京剧", ActiveStatus: 1, Date: m4.Unix(), DateText: m4.Format("2006-01-02 15:04")},
+		{ID: "c6", Name: "越剧红楼梦", City: "上海", Channel: "现场", Company: "越剧院", CategoryName: "越剧", ActiveStatus: 1, Date: m5.Unix(), DateText: m5.Format("2006-01-02 15:04")},
 	}
 	for _, r := range recs {
 		if err := db.UpsertRecord(r); err != nil {
